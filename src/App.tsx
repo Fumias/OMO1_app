@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Car, ClipboardList, Inbox, KeyRound, ScrollText, Wallet } from 'lucide-react';
-import { proved, useStav } from './store';
+import { dataBylaObnovena, proved, useStav } from './store';
 import { kontrolaSla } from './logic/process';
 import { Hlavicka } from './components/Hlavicka';
 import { Katalog } from './views/Katalog';
@@ -8,7 +8,7 @@ import { MojeJizdy } from './views/MojeJizdy';
 import { Zadosti } from './views/Zadosti';
 import { MojeVozy } from './views/MojeVozy';
 import { Audit } from './views/Audit';
-import { cx } from './components/ui';
+import { cx, useToast } from './components/ui';
 
 export type Zalozka = 'katalog' | 'jizdy' | 'zadosti' | 'vozy' | 'audit';
 
@@ -23,6 +23,12 @@ export default function App() {
   useEffect(() => {
     setZalozka(ja.role === 'MAJITEL' ? 'zadosti' : 'katalog');
   }, [ja.id_uzivatele, ja.role]);
+
+  const toast = useToast();
+  // Upozornění, pokud byla lokální data poškozená / podvržená a nahrazena výchozími
+  useEffect(() => {
+    if (dataBylaObnovena) toast('varovani', 'Lokální data byla neplatná nebo poškozená – načtena výchozí testovací data.');
+  }, [toast]);
 
   // Globální SLA časovač – kontrola každou sekundu
   useEffect(() => {
@@ -54,45 +60,49 @@ export default function App() {
     { id: 'audit', text: 'Audit log', ikona: ScrollText, pocet: undefined },
   ];
 
-  return (
-    <div className="min-h-screen pb-16">
-      <Hlavicka />
-      <nav className="sticky top-[57px] z-30 border-b border-stone-200 bg-white/90 backdrop-blur">
-        <div className="scroll-thin mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 sm:px-4">
-          {zalozky
-            .filter((z) => !z.skryt)
-            .map((z) => {
-              const I = z.ikona;
-              const aktivni = zalozka === z.id;
-              return (
-                <button
-                  key={z.id}
-                  onClick={() => setZalozka(z.id)}
+  const navigace = (
+    <nav aria-label="Hlavní navigace" className="scroll-thin flex gap-1 overflow-x-auto py-2 lg:py-0">
+      {zalozky
+        .filter((z) => !z.skryt)
+        .map((z) => {
+          const I = z.ikona;
+          const aktivni = zalozka === z.id;
+          return (
+            <button
+              key={z.id}
+              onClick={() => {
+                setZalozka(z.id);
+                window.scrollTo({ top: 0 });
+              }}
+              aria-current={aktivni ? 'page' : undefined}
+              className={cx(
+                'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors',
+                aktivni ? 'bg-white/10 text-white' : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100',
+              )}
+            >
+              <I size={16} className={aktivni ? 'text-teal-400' : undefined} />
+              {z.text}
+              {!!z.pocet && (
+                <span
                   className={cx(
-                    'relative flex shrink-0 items-center gap-2 px-3 py-3 text-sm font-medium transition-colors',
-                    aktivni ? 'text-teal-800' : 'text-stone-500 hover:text-stone-800',
+                    'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular',
+                    z.id === 'zadosti' ? 'bg-amber-400 text-amber-950' : 'bg-teal-400 text-teal-950',
                   )}
                 >
-                  <I size={16} />
-                  {z.text}
-                  {!!z.pocet && (
-                    <span
-                      className={cx(
-                        'rounded-full px-1.5 text-xs tabular',
-                        z.id === 'zadosti' ? 'bg-amber-500 text-white' : 'bg-teal-700 text-white',
-                      )}
-                    >
-                      {z.pocet}
-                    </span>
-                  )}
-                  {aktivni && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-teal-700" />}
-                </button>
-              );
-            })}
-        </div>
-      </nav>
+                  {z.pocet}
+                </span>
+              )}
+            </button>
+          );
+        })}
+    </nav>
+  );
 
-      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-4 sm:py-6">
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Hlavicka navigace={navigace} />
+
+      <main key={zalozka + ja.id_uzivatele} className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-8">
         {zalozka === 'katalog' && <Katalog onPrejit={setZalozka} />}
         {zalozka === 'jizdy' && jeRidic && <MojeJizdy onPrejit={setZalozka} />}
         {zalozka === 'zadosti' && jeMajitel && <Zadosti />}
@@ -100,9 +110,13 @@ export default function App() {
         {zalozka === 'audit' && <Audit />}
       </main>
 
-      <footer className="mx-auto flex max-w-6xl items-center gap-2 px-4 text-xs text-stone-400">
-        <ClipboardList size={14} />
-        Prototyp OMO1 · P2P carsharing · data uložena lokálně v prohlížeči (localStorage)
+      <footer className="border-t border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-zinc-500 sm:px-6">
+          <span className="flex items-center gap-2">
+            <ClipboardList size={14} /> Prototyp OMO1 · Sdílej auto
+          </span>
+          <span>Data jsou uložena pouze lokálně ve vašem prohlížeči.</span>
+        </div>
       </footer>
     </div>
   );

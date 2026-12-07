@@ -1,8 +1,10 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+  --shadow-karta: 0 1px 2px rgb(24 24 27 / 0.04), 0 1px 3px rgb(24 24 27 / 0.06);
+  --shadow-zvednuta: 0 2px 4px rgb(24 24 27 / 0.04), 0 12px 32px -8px rgb(24 24 27 / 0.14);
 }
 
 html {
@@ -10,21 +12,20 @@ html {
 }
 
 body {
-  @apply bg-stone-100 text-stone-900 antialiased;
+  @apply bg-zinc-50 text-zinc-900 antialiased;
   min-width: 360px;
+  font-feature-settings: 'cv11', 'ss01';
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-.scroll-thin::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
+.scroll-thin {
+  scrollbar-width: none;
 }
-.scroll-thin::-webkit-scrollbar-thumb {
-  background: #d6d3d1;
-  border-radius: 9999px;
+.scroll-thin::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes toast-in {
@@ -39,4 +40,27 @@ body {
 }
 .toast-in {
   animation: toast-in 0.2s ease-out;
+}
+
+@keyframes fade-up {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.fade-up {
+  animation: fade-up 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

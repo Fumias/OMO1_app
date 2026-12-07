@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Fuel, Gauge, MapPinOff, RefreshCw } from 'lucide-react';
 import { proved, useStav } from '../store';
 import { prevzitVuz, ukoncitJizdu } from '../logic/process';
@@ -51,7 +51,10 @@ export function ProtokolFormular({
   const chybiPalivo = Math.max(0, startPalivo - palivo);
   const odhadDoplatku = extraKm * v.sazba_extra_km + chybiPalivo * CENA_ZA_PROCENTO_PALIVA;
 
+  const hotovoRef = useRef(false);
+
   function odeslat() {
+    if (hotovoRef.current) return; // po úspěchu už nic neodesílat (multi-klik)
     setChyba(null);
     const vysledek = proved((d) =>
       typ === 'VSTUPNI'
@@ -66,6 +69,7 @@ export function ProtokolFormular({
           }),
     );
     if (vysledek.ok) {
+      hotovoRef.current = true;
       toast('ok', typ === 'VSTUPNI' ? 'Vůz převzat – šťastnou cestu!' : 'Jízda ukončena, vůz uzamčen.');
       onHotovo();
       return;
@@ -86,27 +90,27 @@ export function ProtokolFormular({
             napoveda={typ === 'VYSTUPNI' ? `Při převzetí ${startKm.toLocaleString('cs-CZ')} km · ujeto ${ujeto} km z limitu ${limit} km` : undefined}
           >
             <div className="relative">
-              <Gauge size={16} className="absolute top-2.5 left-3 text-stone-400" />
+              <Gauge size={16} className="absolute top-2.5 left-3 text-zinc-400" />
               <input type="number" className={`${inputCls} pl-9`} value={km} min={0} onChange={(e) => setKm(+e.target.value)} />
             </div>
           </Pole>
           <Pole label={`Palivo / baterie: ${palivo} %`} napoveda={typ === 'VYSTUPNI' ? `Při převzetí ${startPalivo} %` : undefined}>
             <div className="flex items-center gap-2 pt-2">
-              <Fuel size={16} className="text-stone-400" />
+              <Fuel size={16} className="text-zinc-400" />
               <input type="range" min={0} max={100} value={palivo} onChange={(e) => setPalivo(+e.target.value)} className="w-full accent-teal-700" />
             </div>
           </Pole>
         </div>
         {typ === 'VYSTUPNI' && (
           <div className="flex flex-wrap gap-1.5 text-xs">
-            <span className="self-center text-stone-500">Rychlé scénáře:</span>
-            <button className="rounded-full bg-stone-100 px-2.5 py-1 hover:bg-stone-200" onClick={() => { setKm(startKm + Math.round(limit * 0.6)); setPalivo(startPalivo); }}>
+            <span className="self-center text-zinc-500">Rychlé scénáře:</span>
+            <button className="rounded-full bg-zinc-100 px-2.5 py-1 hover:bg-zinc-200" onClick={() => { setKm(startKm + Math.round(limit * 0.6)); setPalivo(startPalivo); }}>
               V limitu
             </button>
-            <button className="rounded-full bg-stone-100 px-2.5 py-1 hover:bg-stone-200" onClick={() => { setKm(startKm + limit + 85); setPalivo(startPalivo); }}>
+            <button className="rounded-full bg-zinc-100 px-2.5 py-1 hover:bg-zinc-200" onClick={() => { setKm(startKm + limit + 85); setPalivo(startPalivo); }}>
               Překročen limit km (+85 km)
             </button>
-            <button className="rounded-full bg-stone-100 px-2.5 py-1 hover:bg-stone-200" onClick={() => { setKm(startKm + Math.round(limit * 0.5)); setPalivo(Math.max(0, startPalivo - 30)); }}>
+            <button className="rounded-full bg-zinc-100 px-2.5 py-1 hover:bg-zinc-200" onClick={() => { setKm(startKm + Math.round(limit * 0.5)); setPalivo(Math.max(0, startPalivo - 30)); }}>
               Nedotankováno (−30 %)
             </button>
           </div>

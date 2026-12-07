@@ -3,7 +3,7 @@ import { Car } from 'lucide-react';
 import { useStav } from '../store';
 import type { Zalozka } from '../App';
 import { RezervaceKarta } from '../components/RezervaceKarta';
-import { Button, Prazdne, cx } from '../components/ui';
+import { Button, Prazdne, Segment, StrankaHlavicka } from '../components/ui';
 
 const AKTIVNI = ['NOVA', 'CEKA_NA_MAJITELE', 'POTVRZENA', 'AKTIVNI_JIZDA'];
 
@@ -24,30 +24,22 @@ export function MojeJizdy({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
   const seznam = filtr === 'aktivni' ? aktivni : historie;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Moje jízdy</h1>
-          <p className="text-sm text-stone-500">Rezervace, převzetí a vrácení vozu, vyúčtování a hodnocení.</p>
-        </div>
-        <div className="flex rounded-lg bg-stone-200/70 p-1">
-          {(
-            [
+    <div className="space-y-6">
+      <StrankaHlavicka
+        stitek="Řidič"
+        titulek="Moje jízdy"
+        popis="Rezervace, převzetí a vrácení vozu, vyúčtování a vzájemné hodnocení."
+        akce={
+          <Segment
+            hodnota={filtr}
+            onZmena={setFiltr}
+            moznosti={[
               ['aktivni', `Aktuální (${aktivni.length})`],
               ['historie', `Historie (${historie.length})`],
-            ] as const
-          ).map(([k, t]) => (
-            <button
-              key={k}
-              onClick={() => setFiltr(k)}
-              className={cx('rounded-md px-3 py-1.5 text-sm font-medium', filtr === k ? 'bg-white shadow-sm' : 'text-stone-600')}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-      {seznam.length === 0 ? (
+            ]}
+          />
+        }
+      />      {seznam.length === 0 ? (
         <Prazdne ikona={Car} text={filtr === 'aktivni' ? 'Nemáte žádnou aktuální rezervaci.' : 'Zatím žádné dokončené jízdy.'}>
           {filtr === 'aktivni' && <Button onClick={() => onPrejit('katalog')}>Vybrat auto v katalogu</Button>}
         </Prazdne>

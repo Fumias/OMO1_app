@@ -3,15 +3,70 @@ import type { AppState } from './types';
 import { vytvorSeed } from './seed';
 import { STORAGE_KEY, VERZE_STAVU } from './constants';
 
+/** Data načtená z localStorage nejsou důvěryhodná (uživatel je může ručně upravit) → kontrola struktury */
+const MAX_VELIKOST_STAVU = 4 * 1024 * 1024; // 4 MB
+const jeText = (x: unknown, max = 500) => typeof x === 'string' && x.length <= max;
+const jeCislo = (x: unknown, min = -Infinity, max = Infinity) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
+const jePole = (x: unknown): x is unknown[] => Array.isArray(x) && x.length <= 10_000;
+
+export function jePlatnyStav(s: unknown): s is AppState {
+  if (!s || typeof s !== 'object') return false;
+  const o = s as Record<string, unknown>;
+  if (o.verze !== VERZE_STAVU || !jeText(o.aktivni_uzivatel, 50)) return false;
+  for (const k of ['uzivatele', 'vozidla', 'rezervace', 'protokoly', 'vyuctovani', 'hodnoceni', 'audit'])
+    if (!jePole(o[k])) return false;
+  const st = s as AppState;
+  const uzivateleOk = st.uzivatele.every(
+    (u) =>
+      jeText(u.id_uzivatele, 50) &&
+      jeText(u.jmeno_prijmeni, 100) &&
+      ['RIDIC', 'MAJITEL', 'OBOJI'].includes(u.role) &&
+      typeof u.overeny_profil === 'boolean' &&
+      jeCislo(u.rating, 1, 5) &&
+      jeCislo(u.pocet_hodnoceni, 0, 1e6),
+  );
+  const vozidlaOk = st.vozidla.every(
+    (v) =>
+      jeText(v.id_vozidla, 50) &&
+      jeText(v.znacka_model, 100) &&
+      typeof v.chytre_odemykani === 'boolean' &&
+      ['DOSTUPNE', 'REZERVOVANO', 'AKTIVNI_JIZDA', 'NEDOSTUPNE'].includes(v.stav_dostupnosti) &&
+      [v.sazba_hodina, v.limit_km_den, v.sazba_extra_km, v.vyse_kauce].every((n) => jeCislo(n, 0, 1e6)),
+  );
+  const rezervaceOk = st.rezervace.every(
+    (r) =>
+      jeText(r.id_rezervace, 50) &&
+      Number.isFinite(new Date(r.cas_od).getTime()) &&
+      Number.isFinite(new Date(r.cas_do).getTime()) &&
+      ['NOVA', 'CEKA_NA_MAJITELE', 'POTVRZENA', 'ZAMITNUTA', 'AKTIVNI_JIZDA', 'UKONCENA'].includes(r.stav_rezervace) &&
+      st.vozidla.some((v) => v.id_vozidla === r.id_vozidla) &&
+      st.uzivatele.some((u) => u.id_uzivatele === r.id_ridice),
+  );
+  const auditOk = st.audit.every((a) => jeText(a.krok_procesu, 200) && jeText(a.detail, 2000) && jeText(a.cas, 40));
+  return (
+    uzivateleOk &&
+    vozidlaOk &&
+    rezervaceOk &&
+    auditOk &&
+    st.uzivatele.some((u) => u.id_uzivatele === st.aktivni_uzivatel)
+  );
+}
+
+/** true = při načtení byla nalezena poškozená / podvržená data a nahrazena seedem */
+export let dataBylaObnovena = false;
+
 function nacti(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const s = JSON.parse(raw) as AppState;
-      if (s.verze === VERZE_STAVU) return s;
+      if (raw.length <= MAX_VELIKOST_STAVU) {
+        const s: unknown = JSON.parse(raw);
+        if (jePlatnyStav(s)) return s;
+      }
+      dataBylaObnovena = true;
     }
   } catch {
-    /* poškozená data → seed */
+    dataBylaObnovena = true;
   }
   return vytvorSeed();
 }
@@ -38,6 +93,7 @@ function oznam() {
  */
 export function proved<T>(fn: (draft: AppState) => T): T {
   const draft = structuredClone(stav);
+  // Výjimka uvnitř akce → draft se zahodí, stav zůstane konzistentní (transakce)
   const vysledek = fn(draft);
   stav = draft;
   uloz();

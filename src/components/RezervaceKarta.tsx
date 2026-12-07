@@ -19,6 +19,7 @@ import { odemknoutIoT, ohodnotit } from '../logic/process';
 import { datumCas, kc, odpocet, razitko } from '../format';
 import type { Rezervace, Vyuctovani } from '../types';
 import { AutoObrazek } from './AutoObrazek';
+import { ProcesKroky } from './ProcesKroky';
 import { ProtokolFormular } from './ProtokolFormular';
 import { Avatar } from './Hlavicka';
 import {
@@ -55,12 +56,12 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
   const ja = pohled === 'ridic' ? ridic : majitel;
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
-        <AutoObrazek v={v} className="hidden h-20 w-36 shrink-0 rounded-lg sm:block" />
+    <Card className="fade-up overflow-hidden">
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
+        <AutoObrazek v={v} className="hidden h-24 w-44 shrink-0 rounded-xl ring-1 ring-zinc-100 sm:block" />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs text-stone-500">{rez.id_rezervace}</span>
+            <span className="font-mono text-xs text-zinc-500">{rez.id_rezervace}</span>
             <StavRezervaceBadge stav={rez.stav_rezervace} />
             <ZpusobBadge z={rez.zpusob_schvaleni} />
             {rez.pojisteni_aktivni && (
@@ -69,10 +70,10 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
               </Badge>
             )}
           </div>
-          <div className="font-semibold">
-            {v.znacka_model} <span className="font-normal text-stone-500">· {v.spz}</span>
+          <div className="text-[15px] font-semibold text-zinc-950">
+            {v.znacka_model} <span className="font-normal text-zinc-500">· {v.spz}</span>
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-600">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-600">
             <span className="flex items-center gap-1">
               <CalendarClock size={14} /> {datumCas(rez.cas_od)} – {datumCas(rez.cas_do)}
             </span>
@@ -90,9 +91,12 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
           </div>
         </div>
       </div>
+      <div className="border-t border-zinc-100 px-4 py-3 sm:px-5">
+        <ProcesKroky stav={rez.stav_rezervace} />
+      </div>
 
       {/* ------------------------------------------------ obsah dle stavu */}
-      <div className="space-y-3 border-t border-stone-100 bg-stone-50/50 p-4">
+      <div className="space-y-3 border-t border-zinc-100 bg-zinc-50/60 p-4 sm:p-5">
         {rez.stav_rezervace === 'ZAMITNUTA' && (
           <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-900">
             {rez.duvod_zamitnuti ?? 'Rezervace byla zamítnuta.'}
@@ -116,7 +120,7 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
 
         {rez.stav_rezervace === 'POTVRZENA' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-zinc-600">
               {pohled === 'ridic'
                 ? 'Rezervace je potvrzena. Na místě vyfoťte vůz a převezměte ho.'
                 : 'Potvrzeno – čeká se na převzetí vozu řidičem.'}
@@ -132,7 +136,7 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
         {rez.stav_rezervace === 'AKTIVNI_JIZDA' && (
           <div className="space-y-3">
             {v.chytre_odemykani ? (
-              <div className="rounded-xl bg-stone-900 p-4 text-white">
+              <div className="rounded-xl bg-zinc-900 p-4 text-white">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="flex items-center gap-2 text-sm font-medium">
                     <Radio size={16} className="text-teal-300" /> IoT telemetrie · {v.spz}
@@ -165,20 +169,20 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
                 )}
               </div>
             ) : (
-              <div className="rounded-xl bg-white p-4 ring-1 ring-stone-200">
-                <div className="text-sm text-stone-600">Předávací PIN ke schránce s klíči</div>
+              <div className="rounded-xl bg-white p-4 ring-1 ring-zinc-200">
+                <div className="text-sm text-zinc-600">Předávací PIN ke schránce s klíči</div>
                 {pohled === 'ridic' ? (
                   <div className="mt-2 flex gap-1.5 font-mono text-2xl font-semibold sm:text-3xl">
                     {(rez.predavaci_pin ?? '------').split('').map((c, i) => (
-                      <span key={i} className="flex h-12 w-9 items-center justify-center rounded-lg bg-stone-100 ring-1 ring-stone-200 sm:h-14 sm:w-11">
+                      <span key={i} className="flex h-12 w-9 items-center justify-center rounded-lg bg-zinc-100 ring-1 ring-zinc-200 sm:h-14 sm:w-11">
                         {c}
                       </span>
                     ))}
                   </div>
                 ) : (
-                  <div className="mt-1 font-mono text-lg tracking-widest text-stone-400">••••••</div>
+                  <div className="mt-1 font-mono text-lg tracking-widest text-zinc-400">••••••</div>
                 )}
-                <p className="mt-2 text-xs text-stone-500">PIN je platný jen po dobu této jízdy a po vrácení se zneplatní.</p>
+                <p className="mt-2 text-xs text-zinc-500">PIN je platný jen po dobu této jízdy a po vrácení se zneplatní.</p>
               </div>
             )}
             {pohled === 'ridic' && (
@@ -199,30 +203,30 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
         )}
 
         {vy && ['POTVRZENA', 'CEKA_NA_MAJITELE', 'AKTIVNI_JIZDA'].includes(rez.stav_rezervace) && (
-          <div className="text-xs text-stone-500">
+          <div className="text-xs text-zinc-500">
             Blokace na kartě {vy.karta_maska}: <span className="tabular">{kc(vy.zakladni_najem + vy.blokovana_kauce)}</span> (nájem{' '}
             {kc(vy.zakladni_najem)} + kauce {kc(vy.blokovana_kauce)}) · token <span className="font-mono">{vy.platebni_token}</span>
           </div>
         )}
 
         {/* Procesní stopa */}
-        <button onClick={() => setRozbaleno((r) => !r)} className="flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-stone-800">
+        <button onClick={() => setRozbaleno((r) => !r)} className="flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800">
           <ChevronDown size={14} className={cx('transition-transform', rozbaleno && 'rotate-180')} />
           Procesní stopa ({stopa.length} událostí, {protokoly.length} protokolů)
         </button>
         {rozbaleno && (
-          <ol className="space-y-1.5 border-l-2 border-stone-200 pl-3">
+          <ol className="space-y-1.5 border-l-2 border-zinc-200 pl-3">
             {stopa.map((a) => (
               <li key={a.id} className="text-xs">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-stone-400">{razitko(a.cas)}</span>
+                  <span className="font-mono text-zinc-400">{razitko(a.cas)}</span>
                   <VysledekBadge v={a.vysledek} />
                   <span className="font-medium">{a.krok_procesu}</span>
                 </div>
-                <div className="text-stone-600">{a.detail}</div>
+                <div className="text-zinc-600">{a.detail}</div>
               </li>
             ))}
-            {stopa.length === 0 && <li className="text-xs text-stone-400">Historická data bez procesní stopy.</li>}
+            {stopa.length === 0 && <li className="text-xs text-zinc-400">Historická data bez procesní stopy.</li>}
           </ol>
         )}
       </div>
@@ -248,7 +252,7 @@ export function RezervaceKarta({ rez, pohled }: { rez: Rezervace; pohled: 'ridic
 function Telemetrie({ ikona: I, k, v }: { ikona: React.ElementType; k: string; v: string }) {
   return (
     <div className="rounded-lg bg-white/5 p-2">
-      <div className="flex items-center gap-1 text-[11px] text-stone-400">
+      <div className="flex items-center gap-1 text-[11px] text-zinc-400">
         <I size={12} /> {k}
       </div>
       <div className="truncate text-sm font-medium tabular">{v}</div>
@@ -263,17 +267,17 @@ export function VyuctovaniDetail({ vy, pohled }: { vy: Vyuctovani; pohled: 'ridi
     SELHALO_GARANCE: ['Selhalo – garance', 'rose'],
   };
   return (
-    <div className="rounded-lg bg-white p-3 ring-1 ring-stone-200">
+    <div className="rounded-lg bg-white p-3 ring-1 ring-zinc-200">
       <div className="mb-1 flex items-center justify-between">
         <h4 className="text-sm font-semibold">Vyúčtování {vy.id_vyuctovani}</h4>
         <Badge ton={platba[vy.stav_platby_doplatku][1]}>{platba[vy.stav_platby_doplatku][0]}</Badge>
       </div>
-      <Radek k="Blokovaná kauce" v={<span className="text-stone-500">{kc(vy.blokovana_kauce)} · uvolněno</span>} />
+      <Radek k="Blokovaná kauce" v={<span className="text-zinc-500">{kc(vy.blokovana_kauce)} · uvolněno</span>} />
       <Radek k="Základní nájem" v={kc(vy.zakladni_najem)} />
       <Radek k={`Ujeto ${vy.ujete_km} km z limitu ${vy.povolene_km} km`} v={kc(vy.doplatek_km)} />
       <Radek k="Doplatek za palivo" v={kc(vy.doplatek_palivo)} />
       <Radek k="Doplatek celkem" v={kc(vy.doplatek_celkem)} />
-      <div className="my-1 border-t border-stone-200" />
+      <div className="my-1 border-t border-zinc-200" />
       {pohled === 'ridic' ? (
         <Radek
           k="Zaplatil jste celkem"
@@ -317,15 +321,15 @@ function HodnoceniBlok({
   const [text, setText] = useState('');
 
   return (
-    <div className="space-y-3 rounded-lg bg-white p-3 ring-1 ring-stone-200">
+    <div className="space-y-3 rounded-lg bg-white p-3 ring-1 ring-zinc-200">
       <h4 className="flex items-center gap-1.5 text-sm font-semibold">
         <Star size={15} className="text-amber-500" /> Hodnocení
       </h4>
       {moje ? (
         <div className="text-sm">
-          <div className="text-xs text-stone-500">Vaše hodnocení pro {jmenoHodnoceneho}</div>
+          <div className="text-xs text-zinc-500">Vaše hodnocení pro {jmenoHodnoceneho}</div>
           <Hvezdy hodnota={moje.hvezdicky} />
-          {moje.komentar && <p className="mt-1 text-stone-700">„{moje.komentar}“</p>}
+          {moje.komentar && <p className="mt-1 text-zinc-700">„{moje.komentar}“</p>}
         </div>
       ) : (
         <form
@@ -336,7 +340,7 @@ function HodnoceniBlok({
             toast('ok', `Hodnocení odesláno – rating uživatele ${jmenoHodnoceneho} přepočítán.`);
           }}
         >
-          <div className="text-xs text-stone-500">Ohodnoťte: {jmenoHodnoceneho}</div>
+          <div className="text-xs text-zinc-500">Ohodnoťte: {jmenoHodnoceneho}</div>
           <div className="flex gap-1" onMouseLeave={() => setHover(0)}>
             {[1, 2, 3, 4, 5].map((i) => (
               <button
@@ -347,7 +351,7 @@ function HodnoceniBlok({
                 aria-label={`${i} hvězdiček`}
                 className="p-0.5"
               >
-                <Star size={26} className={i <= (hover || hvezdy) ? 'fill-amber-400 text-amber-400' : 'fill-stone-200 text-stone-200'} />
+                <Star size={26} className={i <= (hover || hvezdy) ? 'fill-amber-400 text-amber-400' : 'fill-zinc-200 text-zinc-200'} />
               </button>
             ))}
           </div>
@@ -363,15 +367,15 @@ function HodnoceniBlok({
           </Button>
         </form>
       )}
-      <div className="border-t border-stone-100 pt-2 text-sm">
-        <div className="text-xs text-stone-500">Hodnocení od protistrany</div>
+      <div className="border-t border-zinc-100 pt-2 text-sm">
+        <div className="text-xs text-zinc-500">Hodnocení od protistrany</div>
         {prijate ? (
           <>
             <Hvezdy hodnota={prijate.hvezdicky} />
-            {prijate.komentar && <p className="mt-1 text-stone-700">„{prijate.komentar}“</p>}
+            {prijate.komentar && <p className="mt-1 text-zinc-700">„{prijate.komentar}“</p>}
           </>
         ) : (
-          <p className="text-xs text-stone-400">Zatím nehodnotil(a) – hodnocení probíhá asynchronně.</p>
+          <p className="text-xs text-zinc-400">Zatím nehodnotil(a) – hodnocení probíhá asynchronně.</p>
         )}
       </div>
     </div>

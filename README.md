@@ -51,6 +51,22 @@ src/
   components/         průvodce rezervací, protokoly, karta rezervace, UI prvky
 ```
 
+## Bezpečnost
+
+| Hrozba | Ochrana |
+|---|---|
+| XSS (jména, komentáře, názvy souborů, audit log) | React escapuje veškerý text, nikde `dangerouslySetInnerHTML`/`eval`; přísná **Content-Security-Policy** (`script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`) vkládaná do produkčního buildu |
+| Neoprávněné akce (cizí persona schválí / převezme / ohodnotí) | Autorizace v byznys logice (ne jen skrytím tlačítek): rezervace jen za sebe, schvalování a správa vozu jen majitelem, převzetí/ukončení/IoT jen řidičem, hodnocení jen účastníky ukončené jízdy; každý odepřený pokus se zapíše do audit logu |
+| Podvržená / poškozená data v `localStorage` | Validace struktury a typů při načtení, limit 4 MB, při chybě návrat k výchozím datům s upozorněním; ErrorBoundary s tlačítkem obnovy |
+| Manipulace se vstupy | Validace termínu (neplatné/minulé datum, max. 30 dní), tachometru (celé číslo, nesmí klesnout, věrohodnost nájezdu), paliva 0–100 %, hvězdiček 1–5, komentáře (max. 300 znaků, bez řídicích a bidi znaků) |
+| Únik předávacího PINu | PIN generován přes `crypto.getRandomValues`, v audit logu jen maskovaný (`••••93`), celý jej vidí pouze řidič |
+| Nahrávání souborů | Whitelist JPEG/PNG/WebP/HEIC (žádné SVG), max. 10 MB a 20 fotek, sanitizace názvů, náhledy jen přes `blob:` URL |
+| CSV / formula injection v exportu | Buňky začínající `= + - @` jsou prefixovány apostrofem |
+| Dvojité odeslání (multi-klik) | Synchronní zámek v průvodci rezervací i v protokolech |
+| Supply chain (CI) | GitHub Actions připnuté na commit SHA, `npm ci --ignore-scripts`, `npm audit` produkčních závislostí, minimální oprávnění (`pages: write` jen pro deploy job), `persist-credentials: false` |
+
+**Zbytková rizika (dána architekturou statického prototypu):** veškerá logika běží v prohlížeči, takže technicky zdatný uživatel může stav v `localStorage` upravit při zachování platné struktury – v produkci musí autorizace, platby a výpočty běžet na serveru. GitHub Pages neumožňuje nastavit HTTP hlavičky, proto nelze vynutit `frame-ancestors` (ochrana proti clickjackingu) ani HSTS nad rámec výchozího nastavení GitHubu. Platební tokeny a karty jsou fiktivní.
+
 ## Výpočty
 
 - **Základní nájem** = počet započatých hodin × `sazba_hodina`.

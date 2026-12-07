@@ -3,7 +3,7 @@ import { Download, ScrollText, Search } from 'lucide-react';
 import { useStav } from '../store';
 import { razitko } from '../format';
 import type { VysledekAuditu } from '../types';
-import { Button, Card, Prazdne, VysledekBadge, cx, inputCls } from '../components/ui';
+import { Button, Card, Prazdne, StrankaHlavicka, VysledekBadge, cx, inputCls } from '../components/ui';
 
 const KATEGORIE: { id: string; text: string; test: (k: string) => boolean }[] = [
   { id: 'vse', text: 'Vše', test: () => true },
@@ -47,7 +47,11 @@ export function Audit() {
     let obsah: string;
     if (format === 'json') obsah = JSON.stringify(data, null, 2);
     else {
-      const esc = (x: string) => `"${x.replace(/"/g, '""')}"`;
+      // Ochrana proti CSV/formula injection: buňky začínající = + - @ TAB CR se v Excelu nespustí jako vzorec
+      const esc = (x: string) => {
+        const bezpecne = /^[=+\-@\t\r]/.test(x) ? `'${x}` : x;
+        return `"${bezpecne.replace(/"/g, '""')}"`;
+      };
       obsah =
         '﻿cas;id_rezervace;krok_procesu;detail;vysledek\n' +
         data.map((a) => [razitko(a.cas), a.id_rezervace ?? '', a.krok_procesu, a.detail, a.vysledek].map(esc).join(';')).join('\n');
@@ -62,26 +66,26 @@ export function Audit() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Audit log & procesní stopa</h1>
-          <p className="text-sm text-stone-500">Chronologický záznam všech systémových událostí (nejnovější nahoře).</p>
-        </div>
-        <div className="flex gap-2">
-          <Button varianta="secondary" velikost="sm" onClick={() => exportuj('csv')}>
-            <Download size={14} /> CSV
-          </Button>
-          <Button varianta="secondary" velikost="sm" onClick={() => exportuj('json')}>
-            <Download size={14} /> JSON
-          </Button>
-        </div>
-      </div>
-
-      <Card className="space-y-3 p-3">
+    <div className="space-y-6">
+      <StrankaHlavicka
+        stitek="Procesní stopa"
+        titulek="Audit log"
+        popis="Chronologický záznam všech systémových událostí – DMN rozhodnutí, SLA, AI kontroly, GPS, finanční transakce. Nejnovější nahoře."
+        akce={
+          <div className="flex gap-2">
+            <Button varianta="secondary" velikost="sm" onClick={() => exportuj('csv')}>
+              <Download size={14} /> Export CSV
+            </Button>
+            <Button varianta="secondary" velikost="sm" onClick={() => exportuj('json')}>
+              <Download size={14} /> JSON
+            </Button>
+          </div>
+        }
+      />
+      <Card className="space-y-3 p-4">
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="relative">
-            <Search size={16} className="absolute top-2.5 left-3 text-stone-400" />
+            <Search size={16} className="pointer-events-none absolute top-3 left-3 text-zinc-400" />
             <input className={`${inputCls} pl-9`} placeholder="Hledat v událostech…" value={hledat} onChange={(e) => setHledat(e.target.value)} />
           </div>
           <select className={inputCls} value={rez} onChange={(e) => setRez(e.target.value)}>
@@ -107,7 +111,7 @@ export function Audit() {
               onClick={() => setKat(k.id)}
               className={cx(
                 'shrink-0 rounded-full px-3 py-1 text-xs font-medium ring-1',
-                kat === k.id ? 'bg-teal-700 text-white ring-teal-700' : 'bg-white text-stone-600 ring-stone-200 hover:bg-stone-50',
+                kat === k.id ? 'bg-zinc-900 text-white ring-zinc-900' : 'bg-white text-zinc-600 ring-zinc-200 hover:bg-zinc-50',
               )}
             >
               {k.text}
@@ -116,7 +120,7 @@ export function Audit() {
         </div>
       </Card>
 
-      <div className="text-sm text-stone-500 tabular">
+      <div className="text-sm text-zinc-500 tabular">
         {zaznamy.length} z {s.audit.length} záznamů
       </div>
 
@@ -125,9 +129,9 @@ export function Audit() {
       ) : (
         <>
           {/* Desktop tabulka */}
-          <Card className="hidden overflow-hidden md:block">
+          <Card className="hidden overflow-clip md:block">
             <table className="w-full text-left text-sm">
-              <thead className="bg-stone-50 text-xs text-stone-500">
+              <thead className="sticky top-16 bg-zinc-50 text-[11px] tracking-wide text-zinc-500 uppercase">
                 <tr>
                   <th className="px-3 py-2 font-medium">Časové razítko</th>
                   <th className="px-3 py-2 font-medium">Rezervace</th>
@@ -138,11 +142,11 @@ export function Audit() {
               </thead>
               <tbody>
                 {zaznamy.map((a) => (
-                  <tr key={a.id} className="border-t border-stone-100 align-top">
-                    <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-stone-500">{razitko(a.cas)}</td>
+                  <tr key={a.id} className="border-t border-zinc-100 align-top transition-colors hover:bg-zinc-50/70">
+                    <td className="px-3 py-2 font-mono text-xs whitespace-nowrap text-zinc-500">{razitko(a.cas)}</td>
                     <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{a.id_rezervace ?? '—'}</td>
                     <td className="px-3 py-2 font-medium">{a.krok_procesu}</td>
-                    <td className="px-3 py-2 text-stone-600">{a.detail}</td>
+                    <td className="px-3 py-2 text-zinc-600">{a.detail}</td>
                     <td className="px-3 py-2">
                       <VysledekBadge v={a.vysledek} />
                     </td>
@@ -156,14 +160,14 @@ export function Audit() {
             {zaznamy.map((a) => (
               <Card key={a.id} className="p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-stone-500">{razitko(a.cas)}</span>
+                  <span className="font-mono text-[11px] text-zinc-500">{razitko(a.cas)}</span>
                   <VysledekBadge v={a.vysledek} />
                 </div>
                 <div className="mt-1 font-medium">
                   {a.krok_procesu}
-                  {a.id_rezervace && <span className="ml-1 font-mono text-xs font-normal text-stone-500">· {a.id_rezervace}</span>}
+                  {a.id_rezervace && <span className="ml-1 font-mono text-xs font-normal text-zinc-500">· {a.id_rezervace}</span>}
                 </div>
-                <p className="text-stone-600">{a.detail}</p>
+                <p className="text-zinc-600">{a.detail}</p>
               </Card>
             ))}
           </div>

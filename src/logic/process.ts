@@ -76,9 +76,60 @@ export function vypoctiNajem(v: Vozidlo, od: string, do_: string) {
   return pocetHodin(od, do_) * v.sazba_hodina;
 }
 
-function nahodnyToken() {
+// ---------------------------------------------------------------- bezpečnost
+
+/** Kryptograficky bezpečný náhodný token (rejection sampling → bez modulo biasu) */
+function nahodnyToken(delka = 16) {
   const z = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  return Array.from({ length: 10 }, () => z[Math.floor(Math.random() * z.length)]).join('');
+  const limit = 256 - (256 % z.length);
+  let out = '';
+  while (out.length < delka) {
+    const b = new Uint8Array(delka * 2);
+    crypto.getRandomValues(b);
+    for (const x of b) if (x < limit && out.length < delka) out += z[x % z.length];
+  }
+  return out;
+}
+
+/** Maskování PINu pro audit log – celý PIN vidí jen řidič ve svém detailu jízdy */
+export function maskujPin(pin: string | null) {
+  return pin ? `••••${pin.slice(-2)}` : '—';
+}
+
+/**
+ * Autorizační kontrola (defense in depth – UI akce skrývá, logika je přesto ověřuje).
+ * Odepřený pokus se zapíše do audit logu a akce se neprovede.
+ */
+function autorizuj(s: AppState, idRez: string | null, akce: string, povoleno: boolean, duvod: string): boolean {
+  if (povoleno) return true;
+  const aktor = s.uzivatele.find((u) => u.id_uzivatele === s.aktivni_uzivatel);
+  log(
+    s,
+    idRez,
+    'BEZPEČNOST – odepřený přístup',
+    `Akce „${akce}“ zamítnuta pro ${aktor?.jmeno_prijmeni ?? s.aktivni_uzivatel}: ${duvod}.`,
+    'CHYBA',
+  );
+  return false;
+}
+
+const MAX_KM = 2_000_000;
+const MAX_FOTEK = 30;
+const MAX_DELKA_REZERVACE_DNI = 30;
+export const MAX_DELKA_KOMENTARE = 300;
+
+function validujStavVozu(km: number, palivo: number, fotky: unknown): string | null {
+  if (!Number.isInteger(km) || km < 0 || km > MAX_KM) return 'Stav tachometru musí být celé číslo 0–2 000 000 km.';
+  if (!Number.isInteger(palivo) || palivo < 0 || palivo > 100) return 'Stav paliva musí být celé číslo 0–100 %.';
+  if (!Array.isArray(fotky) || fotky.length > MAX_FOTEK || fotky.some((f) => typeof f !== 'string' || f.length > 300))
+    return `Neplatná fotodokumentace (max. ${MAX_FOTEK} fotek).`;
+  return null;
+}
+
+/** Odstraní řídicí znaky a ořízne text na maximální délku */
+export function vycistiText(t: string, max: number) {
+  // eslint-disable-next-line no-control-regex
+  return t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/g, '').trim().slice(0, max);
 }
 
 function generujPin() {
@@ -147,9 +198,20 @@ export function dmnTriaz(u: Uzivatel, v: Vozidlo): DmnVysledek {
 
 // ---------------------------------------------------------------- FR-02 + FR-03/04
 
-export interface VysledekRezervace {
-  id_rezervace: string;
-  dmn: DmnVysledek;
+export type VysledekRezervace =
+  | { ok: true; id_rezervace: string; dmn: DmnVysledek }
+  | { ok: false; chyba: string };
+
+/** Validace termínu rezervace – vrací chybovou hlášku nebo null */
+export function validujTermin(od: string, do_: string, nyni = Date.now()): string | null {
+  const a = new Date(od).getTime();
+  const b = new Date(do_).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 'Zadejte platné datum a čas vyzvednutí i vrácení.';
+  if (b <= a) return 'Vrácení musí být později než vyzvednutí.';
+  if (a < nyni - 15 * 60_000) return 'Vyzvednutí nemůže být v minulosti.';
+  if (b - a > MAX_DELKA_REZERVACE_DNI * 24 * H) return `Rezervace může trvat nejvýše ${MAX_DELKA_REZERVACE_DNI} dní.`;
+  if (a > nyni + 365 * 24 * H) return 'Rezervovat lze nejvýše rok dopředu.';
+  return null;
 }
 
 export function vytvorRezervaci(
@@ -160,9 +222,20 @@ export function vytvorRezervaci(
   do_: string,
   karta: { token: string; maska: string },
 ): VysledekRezervace {
-  const u = s.uzivatele.find((x) => x.id_uzivatele === idRidice)!;
-  const v = s.vozidla.find((x) => x.id_vozidla === idVozidla)!;
-  if (v.stav_dostupnosti !== 'DOSTUPNE') throw new Error('Vozidlo není dostupné');
+  const u = s.uzivatele.find((x) => x.id_uzivatele === idRidice);
+  const v = s.vozidla.find((x) => x.id_vozidla === idVozidla);
+  if (!u || !v) return { ok: false, chyba: 'Neznámý uživatel nebo vozidlo.' };
+  if (
+    !autorizuj(s, null, 'Vytvoření rezervace', s.aktivni_uzivatel === idRidice, 'rezervaci lze vytvořit jen za sebe') ||
+    !autorizuj(s, null, 'Vytvoření rezervace', u.role !== 'MAJITEL', 'účet bez role řidiče') ||
+    !autorizuj(s, null, 'Vytvoření rezervace', v.id_majitele !== idRidice, 'nelze si půjčit vlastní vůz')
+  )
+    return { ok: false, chyba: 'K této akci nemáte oprávnění.' };
+  if (v.stav_dostupnosti !== 'DOSTUPNE') return { ok: false, chyba: 'Vozidlo už není dostupné.' };
+  const chybaTerminu = validujTermin(od, do_);
+  if (chybaTerminu) return { ok: false, chyba: chybaTerminu };
+  od = new Date(od).toISOString();
+  do_ = new Date(do_).toISOString();
 
   const id = dalsiId(
     s.rezervace.map((r) => r.id_rezervace),
@@ -256,7 +329,7 @@ export function vytvorRezervaci(
       'VAROVANI',
     );
   }
-  return { id_rezervace: id, dmn };
+  return { ok: true, id_rezervace: id, dmn };
 }
 
 function potvrd(s: AppState, r: Rezervace, v: Vozidlo, krok: string) {
@@ -288,9 +361,16 @@ export function uvolniBlokaci(s: AppState, idRez: string, duvod: string) {
 
 // ---------------------------------------------------------------- FR-05 ruční schválení + SLA
 
+function jeMajitel(s: AppState, v: Vozidlo) {
+  return s.aktivni_uzivatel === v.id_majitele;
+}
+
 export function schvalitMajitelem(s: AppState, idRez: string) {
   const { r, v } = najdi(s, idRez);
+  if (!autorizuj(s, idRez, 'Schválení rezervace', jeMajitel(s, v), 'není majitelem vozu')) return;
   if (r.stav_rezervace !== 'CEKA_NA_MAJITELE') return;
+  // SLA už vypršelo, jen časovač ještě neproběhl → schválení není povoleno
+  if (r.sla_vyprsi_v && r.sla_vyprsi_v <= Date.now()) return vyprseniSla(s, idRez, false);
   const zbyva = Math.max(0, (r.sla_vyprsi_v ?? 0) - Date.now());
   log(
     s,
@@ -303,6 +383,7 @@ export function schvalitMajitelem(s: AppState, idRez: string) {
 
 export function zamitnoutMajitelem(s: AppState, idRez: string) {
   const { r, v } = najdi(s, idRez);
+  if (!autorizuj(s, idRez, 'Zamítnutí rezervace', jeMajitel(s, v), 'není majitelem vozu')) return;
   if (r.stav_rezervace !== 'CEKA_NA_MAJITELE') return;
   r.stav_rezervace = 'ZAMITNUTA';
   r.sla_vyprsi_v = null;
@@ -315,6 +396,8 @@ export function zamitnoutMajitelem(s: AppState, idRez: string) {
 
 export function vyprseniSla(s: AppState, idRez: string, simulace: boolean) {
   const { r, v } = najdi(s, idRez);
+  // Systémový časovač běží bez uživatele; ruční simulace smí jen majitel
+  if (simulace && !autorizuj(s, idRez, 'Simulace vypršení SLA', jeMajitel(s, v), 'není majitelem vozu')) return;
   if (r.stav_rezervace !== 'CEKA_NA_MAJITELE') return;
   log(
     s,
@@ -384,7 +467,11 @@ function aiKontrola(s: AppState, idRez: string, fotky: string[], simulaceOk: boo
 
 export function prevzitVuz(s: AppState, idRez: string, vstup: VstupProtokolu): VysledekKroku {
   const { r, v } = najdi(s, idRez);
+  if (!autorizuj(s, idRez, 'Převzetí vozu', s.aktivni_uzivatel === r.id_ridice, 'není řidičem této rezervace'))
+    return { ok: false, chyba: 'K této akci nemáte oprávnění.', druh: 'jine' };
   if (r.stav_rezervace !== 'POTVRZENA') return { ok: false, chyba: 'Rezervace není ve stavu POTVRZENA.', druh: 'jine' };
+  const neplatne = validujStavVozu(vstup.km, vstup.palivo, vstup.fotky);
+  if (neplatne) return { ok: false, chyba: neplatne, druh: 'jine' };
   log(
     s,
     idRez,
@@ -417,7 +504,7 @@ export function prevzitVuz(s: AppState, idRez: string, vstup: VstupProtokolu): V
     log(s, idRez, 'FR-07 Přístup k vozu (IoT)', 'IoT jednotka spárována, digitální klíč aktivní – odemknutí z aplikace povoleno.');
   } else {
     r.predavaci_pin = generujPin();
-    log(s, idRez, 'FR-07 Přístup k vozu (PIN)', `Vygenerován 6místný předávací PIN pro schránku na klíče (${r.predavaci_pin}).`);
+    log(s, idRez, 'FR-07 Přístup k vozu (PIN)', `Vygenerován 6místný předávací PIN pro schránku na klíče (${maskujPin(r.predavaci_pin)} – celý PIN vidí jen řidič).`);
   }
   r.stav_rezervace = 'AKTIVNI_JIZDA';
   r.skutecny_start = new Date().toISOString();
@@ -427,7 +514,9 @@ export function prevzitVuz(s: AppState, idRez: string, vstup: VstupProtokolu): V
 }
 
 export function odemknoutIoT(s: AppState, idRez: string) {
-  const { v } = najdi(s, idRez);
+  const { r, v } = najdi(s, idRez);
+  if (!autorizuj(s, idRez, 'IoT odemknutí', s.aktivni_uzivatel === r.id_ridice, 'není řidičem této rezervace')) return;
+  if (r.stav_rezervace !== 'AKTIVNI_JIZDA' || !v.chytre_odemykani) return;
   log(s, idRez, 'IoT příkaz UNLOCK', `Příkaz odeslán jednotce vozu ${v.spz} – potvrzeno, centrální zamykání odemčeno.`);
 }
 
@@ -440,8 +529,17 @@ export interface VstupUkonceni extends VstupProtokolu {
 
 export function ukoncitJizdu(s: AppState, idRez: string, vstup: VstupUkonceni): VysledekKroku {
   const { r, v } = najdi(s, idRez);
+  if (!autorizuj(s, idRez, 'Ukončení jízdy', s.aktivni_uzivatel === r.id_ridice, 'není řidičem této rezervace'))
+    return { ok: false, chyba: 'K této akci nemáte oprávnění.', druh: 'jine' };
   if (r.stav_rezervace !== 'AKTIVNI_JIZDA') return { ok: false, chyba: 'Jízda není aktivní.', druh: 'jine' };
+  const neplatne = validujStavVozu(vstup.km, vstup.palivo, vstup.fotky);
+  if (neplatne) return { ok: false, chyba: neplatne, druh: 'jine' };
   const vstupni = s.protokoly.find((p) => p.id_rezervace === idRez && p.typ_protokolu === 'VSTUPNI')!;
+  // Věrohodnost: max. 150 km/h průměrně za plánovanou dobu + 1 den rezervy
+  const maxKm = (pocetHodin(r.cas_od, r.cas_do) + 24) * 150;
+  if (vstup.km - vstupni.stav_tachometru_km > maxKm) {
+    return { ok: false, chyba: `Nevěrohodný nájezd – za dobu rezervace nelze ujet více než ${maxKm} km.`, druh: 'jine' };
+  }
   if (vstup.km < vstupni.stav_tachometru_km) {
     return {
       ok: false,
@@ -501,7 +599,7 @@ export function ukoncitJizdu(s: AppState, idRez: string, vstup: VstupUkonceni): 
   if (v.chytre_odemykani) {
     log(s, idRez, 'FR-08 Uzamčení vozu (IoT)', `Příkaz LOCK odeslán jednotce ${v.spz} – potvrzeno, digitální klíč deaktivován.`);
   } else {
-    log(s, idRez, 'FR-08 Uzamčení vozu (PIN)', `Klíče vráceny do schránky, PIN ${r.predavaci_pin} zneplatněn.`);
+    log(s, idRez, 'FR-08 Uzamčení vozu (PIN)', `Klíče vráceny do schránky, PIN ${maskujPin(r.predavaci_pin)} zneplatněn.`);
   }
   r.stav_rezervace = 'UKONCENA';
   r.skutecny_konec = new Date().toISOString();
@@ -605,7 +703,23 @@ export function ohodnotit(
   hvezdicky: number,
   komentar: string,
 ) {
+  const { r, v } = najdi(s, idRez);
+  const ucastnici = [r.id_ridice, v.id_majitele];
+  if (
+    !autorizuj(s, idRez, 'Hodnocení', s.aktivni_uzivatel === idAutora, 'hodnotit lze jen vlastním jménem') ||
+    !autorizuj(
+      s,
+      idRez,
+      'Hodnocení',
+      ucastnici.includes(idAutora) && ucastnici.includes(idHodnoceneho) && idAutora !== idHodnoceneho,
+      'hodnotit může jen řidič a majitel této jízdy navzájem',
+    ) ||
+    !autorizuj(s, idRez, 'Hodnocení', r.stav_rezervace === 'UKONCENA', 'jízda ještě není ukončena')
+  )
+    return;
   if (s.hodnoceni.some((h) => h.id_rezervace === idRez && h.id_autora === idAutora)) return;
+  if (!Number.isInteger(hvezdicky) || hvezdicky < 1 || hvezdicky > 5) return;
+  komentar = vycistiText(String(komentar ?? ''), MAX_DELKA_KOMENTARE);
   const u = s.uzivatele.find((x) => x.id_uzivatele === idHodnoceneho)!;
   const autor = s.uzivatele.find((x) => x.id_uzivatele === idAutora)!;
   s.hodnoceni.push({
@@ -634,7 +748,9 @@ export function ohodnotit(
 // ---------------------------------------------------------------- správa vozu
 
 export function prepnoutDostupnost(s: AppState, idVozidla: string) {
-  const v = s.vozidla.find((x) => x.id_vozidla === idVozidla)!;
+  const v = s.vozidla.find((x) => x.id_vozidla === idVozidla);
+  if (!v) return;
+  if (!autorizuj(s, null, 'Změna dostupnosti vozu', jeMajitel(s, v), 'není majitelem vozu')) return;
   if (v.stav_dostupnosti === 'DOSTUPNE') v.stav_dostupnosti = 'NEDOSTUPNE';
   else if (v.stav_dostupnosti === 'NEDOSTUPNE') v.stav_dostupnosti = 'DOSTUPNE';
   else return;

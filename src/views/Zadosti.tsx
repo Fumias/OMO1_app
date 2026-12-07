@@ -6,7 +6,7 @@ import { datumCas, kc, odpocet } from '../format';
 import { AutoObrazek } from '../components/AutoObrazek';
 import { Avatar } from '../components/Hlavicka';
 import { RezervaceKarta } from '../components/RezervaceKarta';
-import { Badge, Button, Card, Prazdne, Rating, SimulacniPanel, cx, useToast } from '../components/ui';
+import { Badge, Button, Card, Prazdne, Rating, SimulacniPanel, StrankaHlavicka, cx, useToast } from '../components/ui';
 
 export function Zadosti() {
   const s = useStav();
@@ -21,13 +21,11 @@ export function Zadosti() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Žádosti o schválení</h1>
-        <p className="text-sm text-stone-500">
-          Rezervace, které DMN předalo k ručnímu rozhodnutí. Na odpověď máte {SLA_MINUT} minut, jinak se žádost automaticky stornuje.
-        </p>
-      </div>
-
+      <StrankaHlavicka
+        stitek="Majitelka"
+        titulek="Žádosti o schválení"
+        popis={`Rezervace, které DMN předalo k ručnímu rozhodnutí. Na odpověď máte ${SLA_MINUT} minut, jinak se žádost automaticky stornuje.`}
+      />
       {cekajici.length === 0 ? (
         <Prazdne
           ikona={Inbox}
@@ -43,14 +41,14 @@ export function Zadosti() {
             const podil = Math.max(0, Math.min(1, zbyva / (SLA_MINUT * 60_000)));
             const kriticke = zbyva < 5 * 60_000;
             return (
-              <Card key={r.id_rezervace} className="overflow-hidden ring-amber-300">
+              <Card key={r.id_rezervace} className="fade-up overflow-hidden">
                 <div className="h-1 bg-amber-100">
                   <div className={cx('h-full transition-all', kriticke ? 'bg-rose-500' : 'bg-amber-500')} style={{ width: `${podil * 100}%` }} />
                 </div>
                 <div className="grid gap-4 p-4 md:grid-cols-[1fr_auto]">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-stone-500">{r.id_rezervace}</span>
+                      <span className="font-mono text-xs text-zinc-500">{r.id_rezervace}</span>
                       <Badge ton="amber">Čeká na vaše rozhodnutí</Badge>
                     </div>
                     <div className="flex items-center gap-3">
@@ -60,23 +58,23 @@ export function Zadosti() {
                           {u.jmeno_prijmeni}
                           {u.overeny_profil ? <BadgeCheck size={16} className="text-teal-600" /> : <ShieldAlert size={16} className="text-rose-600" />}
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-stone-500">
+                        <div className="flex items-center gap-2 text-sm text-zinc-500">
                           <Rating rating={u.rating} pocet={u.pocet_hodnoceni} /> · ověřený profil
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 rounded-lg bg-stone-50 p-2">
+                    <div className="flex items-center gap-3 rounded-lg bg-zinc-50 p-2">
                       <AutoObrazek v={v} className="h-12 w-24 shrink-0 rounded" />
                       <div className="text-sm">
                         <div className="font-medium">
                           {v.znacka_model} · {v.spz}
                         </div>
-                        <div className="flex items-center gap-1 text-stone-500">
+                        <div className="flex items-center gap-1 text-zinc-500">
                           <CalendarClock size={13} /> {datumCas(r.cas_od)} – {datumCas(r.cas_do)} ({pocetHodin(r.cas_od, r.cas_do)} h)
                         </div>
                       </div>
                     </div>
-                    <div className="text-xs text-stone-500">
+                    <div className="text-xs text-zinc-500">
                       Důvod ručního schválení (DMN pravidlo č. 4): rating {u.rating.toFixed(2)} je pod prahem{' '}
                       {v.chytre_odemykani ? '4.0 pro IoT vozy' : '4.5 pro vozy s PIN předáním'}.
                       {vy && <> Předautorizace {kc(vy.zakladni_najem + vy.blokovana_kauce)} je zablokována.</>}
@@ -134,7 +132,7 @@ export function Zadosti() {
 
       {probihajici.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Probíhající rezervace mých vozů</h2>
+          <h2 className="text-base font-semibold text-zinc-950">Probíhající rezervace mých vozů</h2>
           {probihajici.map((r) => (
             <RezervaceKarta key={r.id_rezervace} rez={r} pohled="majitel" />
           ))}

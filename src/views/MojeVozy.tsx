@@ -5,7 +5,7 @@ import { prepnoutDostupnost } from '../logic/process';
 import { datumCas, kc } from '../format';
 import { AutoObrazek } from '../components/AutoObrazek';
 import { RezervaceKarta } from '../components/RezervaceKarta';
-import { Badge, Button, Card, Hvezdy, Prazdne, StavVozuBadge, cx } from '../components/ui';
+import { Badge, Button, Card, Hvezdy, Prazdne, Segment, StavVozuBadge, StrankaHlavicka, cx } from '../components/ui';
 
 export function MojeVozy() {
   const s = useStav();
@@ -24,11 +24,7 @@ export function MojeVozy() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Moje vozy a výdělky</h1>
-        <p className="text-sm text-stone-500">Přehled flotily, vyúčtování jízd a hodnocení od řidičů.</p>
-      </div>
-
+      <StrankaHlavicka stitek="Majitelka" titulek="Moje vozy a výdělky" popis="Přehled flotily, vyúčtování jízd a hodnocení od řidičů." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat ikona={Wallet} k="Čistý výdělek" v={kc(vydelek)} pozn={`z ${ukoncene.length} dokončených jízd`} zvyraznit />
         <Stat ikona={TrendingUp} k="Provize platformy" v={kc(provize)} pozn="15 % z nájmu a doplatků" />
@@ -37,7 +33,7 @@ export function MojeVozy() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Flotila ({vozy.length})</h2>
+        <h2 className="text-base font-semibold text-zinc-950">Flotila ({vozy.length})</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {vozy.map((v) => {
             const jizd = ukoncene.filter((r) => r.id_vozidla === v.id_vozidla);
@@ -57,11 +53,11 @@ export function MojeVozy() {
                       {v.chytre_odemykani ? 'IoT' : 'PIN'}
                     </Badge>
                   </div>
-                  <div className="text-xs text-stone-500">
+                  <div className="text-xs text-zinc-500">
                     {v.spz} · {v.lokalita_zona}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-xs tabular text-stone-600">
+                    <span className="text-xs tabular text-zinc-600">
                       Jízdy: {jizd.length} · {kc(vyd)}
                     </span>
                     <Button
@@ -85,23 +81,15 @@ export function MojeVozy() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Historie rezervací</h2>
-          <div className="flex rounded-lg bg-stone-200/70 p-1">
-            {(
-              [
-                ['UKONCENA', 'Ukončené'],
-                ['ZAMITNUTA', 'Zamítnuté / stornované'],
-              ] as const
-            ).map(([k, t]) => (
-              <button
-                key={k}
-                onClick={() => setFiltr(k)}
-                className={cx('rounded-md px-3 py-1.5 text-sm font-medium', filtr === k ? 'bg-white shadow-sm' : 'text-stone-600')}
-              >
-                {t} ({rez.filter((r) => r.stav_rezervace === k).length})
-              </button>
-            ))}
-          </div>
+          <h2 className="text-base font-semibold text-zinc-950">Historie rezervací</h2>
+          <Segment
+            hodnota={filtr}
+            onZmena={setFiltr}
+            moznosti={[
+              ['UKONCENA', `Ukončené (${rez.filter((r) => r.stav_rezervace === 'UKONCENA').length})`],
+              ['ZAMITNUTA', `Zamítnuté (${rez.filter((r) => r.stav_rezervace === 'ZAMITNUTA').length})`],
+            ]}
+          />
         </div>
         {historie.length === 0 ? (
           <Prazdne ikona={Wallet} text="Zatím zde nic není." />
@@ -111,7 +99,7 @@ export function MojeVozy() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Hodnocení od řidičů</h2>
+        <h2 className="text-base font-semibold text-zinc-950">Hodnocení od řidičů</h2>
         {recenze.length === 0 ? (
           <Prazdne ikona={Star} text="Zatím žádná hodnocení." />
         ) : (
@@ -124,8 +112,8 @@ export function MojeVozy() {
                     <span className="font-medium">{autor.jmeno_prijmeni}</span>
                     <Hvezdy hodnota={h.hvezdicky} />
                   </div>
-                  {h.komentar && <p className="mt-1 text-stone-700">„{h.komentar}“</p>}
-                  <div className="mt-1 text-xs text-stone-400">
+                  {h.komentar && <p className="mt-1 text-zinc-700">„{h.komentar}“</p>}
+                  <div className="mt-1 text-xs text-zinc-400">
                     {h.id_rezervace} · {datumCas(h.cas_vytvoreni)}
                   </div>
                 </Card>
@@ -140,12 +128,12 @@ export function MojeVozy() {
 
 function Stat({ ikona: I, k, v, pozn, zvyraznit }: { ikona: React.ElementType; k: string; v: string; pozn: string; zvyraznit?: boolean }) {
   return (
-    <div className={cx('rounded-xl p-3 shadow-sm ring-1 sm:p-4', zvyraznit ? 'bg-teal-700 text-white ring-teal-700' : 'bg-white ring-stone-200')}>
-      <div className={cx('flex items-center gap-1.5 text-xs font-medium', zvyraznit ? 'text-teal-100' : 'text-stone-500')}>
+    <div className={cx('rounded-2xl p-4 shadow-karta ring-1 sm:p-5', zvyraznit ? 'bg-zinc-950 text-white ring-zinc-950' : 'bg-white ring-zinc-200/80')}>
+      <div className={cx('flex items-center gap-1.5 text-xs font-medium', zvyraznit ? 'text-zinc-400' : 'text-zinc-500')}>
         <I size={14} /> {k}
       </div>
-      <div className="mt-1 text-xl font-semibold tabular sm:text-2xl">{v}</div>
-      <div className={cx('text-xs', zvyraznit ? 'text-teal-100' : 'text-stone-500')}>{pozn}</div>
+      <div className="mt-2 text-xl font-semibold tracking-tight tabular sm:text-2xl">{v}</div>
+      <div className={cx('text-xs', zvyraznit ? 'text-zinc-400' : 'text-zinc-500')}>{pozn}</div>
     </div>
   );
 }

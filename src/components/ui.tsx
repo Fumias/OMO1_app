@@ -17,9 +17,9 @@ export function Button({
   ...p
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { varianta?: Varianta; velikost?: 'sm' | 'md' }) {
   const v: Record<Varianta, string> = {
-    primary: 'bg-teal-700 text-white hover:bg-teal-800 shadow-sm',
-    secondary: 'bg-white text-stone-800 ring-1 ring-stone-300 hover:bg-stone-50',
-    ghost: 'text-stone-700 hover:bg-stone-200/60',
+    primary: 'bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm shadow-zinc-900/10',
+    secondary: 'bg-white text-zinc-800 ring-1 ring-zinc-200 shadow-karta hover:bg-zinc-50 hover:ring-zinc-300',
+    ghost: 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
     danger: 'bg-rose-600 text-white hover:bg-rose-700 shadow-sm',
     success: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm',
   };
@@ -27,8 +27,8 @@ export function Button({
     <button
       {...p}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50',
-        velikost === 'sm' ? 'px-3 py-1.5 text-sm' : 'px-4 py-2.5 text-sm',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50',
+        velikost === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-10 px-4 text-sm',
         v[varianta],
         className,
       )}
@@ -41,7 +41,7 @@ export function Button({
 // ---------------------------------------------------------------- Card
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx('rounded-xl bg-white ring-1 ring-stone-200 shadow-sm', className)}>{children}</div>;
+  return <div className={cx('rounded-2xl bg-white shadow-karta ring-1 ring-zinc-200/80', className)}>{children}</div>;
 }
 
 // ---------------------------------------------------------------- Badge
@@ -51,7 +51,7 @@ const tony: Record<Ton, string> = {
   teal: 'bg-teal-50 text-teal-800 ring-teal-200',
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
   rose: 'bg-rose-50 text-rose-700 ring-rose-200',
-  stone: 'bg-stone-100 text-stone-700 ring-stone-200',
+  stone: 'bg-zinc-100 text-zinc-700 ring-zinc-200',
   sky: 'bg-sky-50 text-sky-800 ring-sky-200',
   emerald: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   violet: 'bg-violet-50 text-violet-800 ring-violet-200',
@@ -61,7 +61,7 @@ export function Badge({ ton = 'stone', children, className }: { ton?: Ton; child
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset',
         tony[ton],
         className,
       )}
@@ -97,7 +97,7 @@ export function StavVozuBadge({ stav }: { stav: StavDostupnosti }) {
       <span
         className={cx(
           'size-1.5 rounded-full',
-          stav === 'DOSTUPNE' ? 'bg-emerald-500' : stav === 'NEDOSTUPNE' ? 'bg-stone-400' : stav === 'REZERVOVANO' ? 'bg-amber-500' : 'bg-sky-500',
+          stav === 'DOSTUPNE' ? 'bg-emerald-500' : stav === 'NEDOSTUPNE' ? 'bg-zinc-400' : stav === 'REZERVOVANO' ? 'bg-amber-500' : 'bg-sky-500',
         )}
       />
       {t}
@@ -130,7 +130,7 @@ export function Hvezdy({ hodnota, velikost = 14 }: { hodnota: number; velikost?:
         <Star
           key={i}
           size={velikost}
-          className={i <= Math.round(hodnota) ? 'fill-amber-400 text-amber-400' : 'fill-stone-200 text-stone-200'}
+          className={i <= Math.round(hodnota) ? 'fill-amber-400 text-amber-400' : 'fill-zinc-200 text-zinc-200'}
         />
       ))}
     </span>
@@ -142,7 +142,7 @@ export function Rating({ rating, pocet }: { rating: number; pocet?: number }) {
     <span className="inline-flex items-center gap-1 text-sm tabular">
       <Star size={14} className="fill-amber-400 text-amber-400" />
       <span className="font-semibold">{rating.toFixed(2)}</span>
-      {pocet !== undefined && <span className="text-stone-500">({pocet})</span>}
+      {pocet !== undefined && <span className="text-zinc-500">({pocet})</span>}
     </span>
   );
 }
@@ -230,16 +230,16 @@ export function Modal({
   }, [otevreno, onZavrit]);
   if (!otevreno) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 sm:items-center sm:p-4" onClick={onZavrit}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/50 sm:items-center sm:p-4" onClick={onZavrit}>
       <div
         role="dialog"
         aria-modal="true"
         className={cx('flex max-h-[94vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl', sirka)}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 sm:px-6">
           <div className="text-base font-semibold">{titulek}</div>
-          <button onClick={onZavrit} className="rounded-md p-1.5 text-stone-500 hover:bg-stone-100" aria-label="Zavřít">
+          <button onClick={onZavrit} className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100" aria-label="Zavřít">
             <X size={18} />
           </button>
         </div>
@@ -282,7 +282,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={t.id}
-              className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl bg-white p-3 text-sm shadow-lg ring-1 ring-stone-200"
+              className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl bg-white p-3 text-sm shadow-lg ring-1 ring-zinc-200"
             >
               <I size={18} className={cx('mt-0.5 shrink-0', barva[t.typ])} />
               <span>{t.text}</span>
@@ -303,20 +303,20 @@ export function useToast() {
 export function Pole({ label, children, napoveda }: { label: string; children: ReactNode; napoveda?: string }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-stone-700">{label}</span>
+      <span className="mb-1 block text-sm font-medium text-zinc-700">{label}</span>
       {children}
-      {napoveda && <span className="mt-1 block text-xs text-stone-500">{napoveda}</span>}
+      {napoveda && <span className="mt-1 block text-xs text-zinc-500">{napoveda}</span>}
     </label>
   );
 }
 
 export const inputCls =
-  'w-full rounded-lg border-0 bg-white px-3 py-2 text-sm ring-1 ring-stone-300 focus:ring-2 focus:ring-teal-600 focus:outline-none tabular';
+  'h-10 w-full rounded-lg border-0 bg-white px-3 text-sm shadow-karta ring-1 ring-zinc-200 transition-shadow placeholder:text-zinc-400 hover:ring-zinc-300 focus:ring-2 focus:ring-teal-600 focus:outline-none tabular';
 
 export function Prazdne({ ikona: I, text, children }: { ikona: React.ElementType; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-stone-300 px-6 py-12 text-center text-stone-500">
-      <I size={28} className="text-stone-400" />
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center text-zinc-500">
+      <I size={28} className="text-zinc-400" />
       <p className="text-sm">{text}</p>
       {children}
     </div>
@@ -326,8 +326,62 @@ export function Prazdne({ ikona: I, text, children }: { ikona: React.ElementType
 export function Radek({ k, v, silne, className }: { k: ReactNode; v: ReactNode; silne?: boolean; className?: string }) {
   return (
     <div className={cx('flex items-baseline justify-between gap-4 py-1 text-sm', silne && 'font-semibold', className)}>
-      <span className={silne ? 'text-stone-900' : 'text-stone-600'}>{k}</span>
+      <span className={silne ? 'text-zinc-900' : 'text-zinc-600'}>{k}</span>
       <span className="text-right tabular">{v}</span>
+    </div>
+  );
+}
+
+
+// ---------------------------------------------------------------- Hlavička stránky
+
+export function StrankaHlavicka({
+  stitek,
+  titulek,
+  popis,
+  akce,
+}: {
+  stitek: string;
+  titulek: string;
+  popis?: string;
+  akce?: ReactNode;
+}) {
+  return (
+    <div className="fade-up flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <div className="text-xs font-semibold tracking-wider text-teal-700 uppercase">{stitek}</div>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-[28px]">{titulek}</h1>
+        {popis && <p className="mt-1 max-w-2xl text-sm text-zinc-500">{popis}</p>}
+      </div>
+      {akce}
+    </div>
+  );
+}
+
+export function Segment<T extends string>({
+  hodnota,
+  onZmena,
+  moznosti,
+}: {
+  hodnota: T;
+  onZmena: (v: T) => void;
+  moznosti: [T, string][];
+}) {
+  return (
+    <div className="inline-flex rounded-lg bg-zinc-100 p-1 ring-1 ring-zinc-200/60 ring-inset">
+      {moznosti.map(([k, t]) => (
+        <button
+          key={k}
+          onClick={() => onZmena(k)}
+          aria-pressed={hodnota === k}
+          className={cx(
+            'flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all',
+            hodnota === k ? 'bg-white text-zinc-900 shadow-karta ring-1 ring-zinc-200/80' : 'text-zinc-500 hover:text-zinc-800',
+          )}
+        >
+          {t}
+        </button>
+      ))}
     </div>
   );
 }
