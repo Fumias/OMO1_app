@@ -28,6 +28,42 @@ body {
   display: none;
 }
 
+/* Posuvník ceny – vyplněná část dráhy podle proměnné --pct */
+.rozsah {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #0d9488 0 var(--pct, 100%), #e4e4e7 var(--pct, 100%) 100%);
+  cursor: pointer;
+}
+.rozsah:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 4px;
+}
+.rozsah::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid #0d9488;
+  box-shadow: 0 1px 3px rgb(24 24 27 / 0.2);
+  transition: transform 0.15s;
+}
+.rozsah:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.rozsah::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid #0d9488;
+  box-shadow: 0 1px 3px rgb(24 24 27 / 0.2);
+}
+
 @keyframes toast-in {
   from {
     transform: translateY(12px);

@@ -1,5 +1,24 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Cpu, Fuel, Gauge, KeyRound, MapPin, Search, ShieldCheck, Star, Users, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpDown,
+  Banknote,
+  ChevronDown,
+  CircleCheck,
+  Cpu,
+  Fuel,
+  Gauge,
+  KeyRound,
+  LockKeyhole,
+  MapPin,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { useStav } from '../store';
 import { dmnTriaz } from '../logic/process';
 import { ZONY } from '../constants';
@@ -8,21 +27,25 @@ import type { Vozidlo } from '../types';
 import type { Zalozka } from '../App';
 import { AutoObrazek } from '../components/AutoObrazek';
 import { RezervacePruvodce } from '../components/RezervacePruvodce';
-import { Badge, Button, Card, Prazdne, Segment, StavVozuBadge, StrankaHlavicka, cx, inputCls } from '../components/ui';
+import { Badge, Button, Card, Prazdne, StavVozuBadge, StrankaHlavicka, cx } from '../components/ui';
 
 type Odemykani = 'vse' | 'iot' | 'pin';
 type Razeni = 'cena-asc' | 'cena-desc' | 'kauce';
+
+const CENA_MIN = 80;
+const CENA_MAX = 400;
 
 export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
   const s = useStav();
   const ja = s.uzivatele.find((u) => u.id_uzivatele === s.aktivni_uzivatel)!;
   const jeRidic = ja.role !== 'MAJITEL';
   const [lokalita, setLokalita] = useState('vse');
-  const [maxCena, setMaxCena] = useState(400);
+  const [maxCena, setMaxCena] = useState(CENA_MAX);
   const [odemykani, setOdemykani] = useState<Odemykani>('vse');
   const [jenDostupne, setJenDostupne] = useState(true);
   const [razeni, setRazeni] = useState<Razeni>('cena-asc');
   const [vybrany, setVybrany] = useState<Vozidlo | null>(null);
+  const [filtryOtevreny, setFiltryOtevreny] = useState(false);
 
   const mesta = [...new Set(Object.values(ZONY).map((z) => z.mesto))];
   const dostupnych = s.vozidla.filter((v) => v.stav_dostupnosti === 'DOSTUPNE').length;
@@ -52,7 +75,22 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
     [s.vozidla, lokalita, maxCena, odemykani, jenDostupne, razeni],
   );
 
-  const filtryAktivni = lokalita !== 'vse' || maxCena < 400 || odemykani !== 'vse' || !jenDostupne;
+  const aktivniFiltry: { klic: string; text: string; zrusit: () => void }[] = [
+    ...(lokalita !== 'vse'
+      ? [{ klic: 'lok', text: lokalita.startsWith('mesto:') ? lokalita.slice(6) : lokalita, zrusit: () => setLokalita('vse') }]
+      : []),
+    ...(maxCena < CENA_MAX ? [{ klic: 'cena', text: `Do ${kc(maxCena)} / h`, zrusit: () => setMaxCena(CENA_MAX) }] : []),
+    ...(odemykani !== 'vse'
+      ? [{ klic: 'odem', text: odemykani === 'iot' ? 'Jen IoT' : 'Jen PIN', zrusit: () => setOdemykani('vse') }]
+      : []),
+    ...(!jenDostupne ? [{ klic: 'dost', text: 'Včetně obsazených', zrusit: () => setJenDostupne(true) }] : []),
+  ];
+  function zrusitVse() {
+    setLokalita('vse');
+    setMaxCena(CENA_MAX);
+    setOdemykani('vse');
+    setJenDostupne(true);
+  }
 
   return (
     <div className="space-y-6">
@@ -74,13 +112,39 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
         }
       />
 
-      <Card className="fade-up p-4 sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_auto_auto] lg:items-end">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-600">Lokalita</span>
+      <Card className="fade-up overflow-hidden">
+        {/* Mobil: sbalitelná hlavička filtrů */}
+        <button
+          onClick={() => setFiltryOtevreny((o) => !o)}
+          aria-expanded={filtryOtevreny}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left lg:hidden"
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+            <SlidersHorizontal size={16} className="text-teal-600" />
+            Filtry
+            {aktivniFiltry.length > 0 && (
+              <span className="min-w-5 rounded-full bg-teal-600 px-1.5 text-center text-[11px] leading-5 font-semibold text-white tabular">
+                {aktivniFiltry.length}
+              </span>
+            )}
+          </span>
+          <ChevronDown size={18} className={cx('text-zinc-400 transition-transform', filtryOtevreny && 'rotate-180')} />
+        </button>
+
+        <div
+          className={cx(
+            'divide-y divide-zinc-100 border-t border-zinc-100 lg:grid lg:grid-cols-[1.2fr_1.15fr_auto_auto] lg:divide-x lg:divide-y-0 lg:border-t-0',
+            filtryOtevreny ? 'grid' : 'hidden',
+          )}
+        >
+          <FiltrSekce ikona={MapPin} popisek="Lokalita" htmlFor="filtr-lokalita">
             <div className="relative">
-              <MapPin size={16} className="pointer-events-none absolute top-3 left-3 text-zinc-400" />
-              <select className={`${inputCls} pl-9`} value={lokalita} onChange={(e) => setLokalita(e.target.value)}>
+              <select
+                id="filtr-lokalita"
+                className="h-8 w-full cursor-pointer appearance-none truncate bg-transparent pr-7 text-sm font-medium text-zinc-900 focus:outline-none"
+                value={lokalita}
+                onChange={(e) => setLokalita(e.target.value)}
+              >
                 <option value="vse">Všechny lokality</option>
                 {mesta.map((m) => (
                   <optgroup key={m} label={m}>
@@ -95,45 +159,108 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
                   </optgroup>
                 ))}
               </select>
+              <ChevronDown size={16} className="pointer-events-none absolute top-2 right-0 text-zinc-400" />
             </div>
-          </label>
-          <label className="block">
-            <span className="mb-1.5 flex justify-between text-xs font-medium text-zinc-600">
-              Max. cena za hodinu <span className="font-semibold text-zinc-900 tabular">{kc(maxCena)}</span>
-            </span>
+          </FiltrSekce>
+
+          <FiltrSekce
+            ikona={Banknote}
+            popisek="Cena za hodinu"
+            htmlFor="filtr-cena"
+            hodnota={maxCena >= CENA_MAX ? 'Bez omezení' : `do ${kc(maxCena)}`}
+          >
             <input
+              id="filtr-cena"
               type="range"
-              min={80}
-              max={400}
+              min={CENA_MIN}
+              max={CENA_MAX}
               step={10}
               value={maxCena}
               onChange={(e) => setMaxCena(+e.target.value)}
-              className="h-10 w-full accent-teal-600"
-              aria-label="Maximální cena za hodinu"
+              className="rozsah mt-2.5 w-full"
+              style={{ '--pct': `${((maxCena - CENA_MIN) / (CENA_MAX - CENA_MIN)) * 100}%` } as React.CSSProperties}
             />
-          </label>
-          <div>
-            <span className="mb-1.5 block text-xs font-medium text-zinc-600">Odemykání</span>
-            <Segment
-              hodnota={odemykani}
-              onZmena={setOdemykani}
-              moznosti={[
-                ['vse', 'Vše'],
-                ['iot', 'IoT'],
-                ['pin', 'PIN'],
-              ]}
-            />
-          </div>
-          <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-zinc-700">
-            <input
-              type="checkbox"
-              checked={jenDostupne}
-              onChange={(e) => setJenDostupne(e.target.checked)}
-              className="size-4 rounded accent-teal-600"
-            />
-            Jen volná auta
-          </label>
+            <div className="mt-1.5 flex justify-between text-[11px] text-zinc-400 tabular">
+              <span>{kc(CENA_MIN)}</span>
+              <span>{kc(CENA_MAX)}+</span>
+            </div>
+          </FiltrSekce>
+
+          <FiltrSekce ikona={LockKeyhole} popisek="Odemykání">
+            <div role="radiogroup" aria-label="Typ odemykání" className="flex rounded-lg bg-zinc-100 p-0.5">
+              {(
+                [
+                  ['vse', 'Vše', null],
+                  ['iot', 'IoT', Cpu],
+                  ['pin', 'PIN', KeyRound],
+                ] as [Odemykani, string, React.ElementType | null][]
+              ).map(([k, t, I]) => (
+                <button
+                  key={k}
+                  role="radio"
+                  aria-checked={odemykani === k}
+                  onClick={() => setOdemykani(k)}
+                  className={cx(
+                    'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-all',
+                    odemykani === k ? 'bg-white text-zinc-900 shadow-karta ring-1 ring-zinc-200/80' : 'text-zinc-500 hover:text-zinc-800',
+                  )}
+                >
+                  {I && <I size={13} className={odemykani === k ? 'text-teal-600' : undefined} />}
+                  {t}
+                </button>
+              ))}
+            </div>
+          </FiltrSekce>
+
+          <FiltrSekce ikona={CircleCheck} popisek="Dostupnost">
+            <button
+              role="switch"
+              aria-checked={jenDostupne}
+              onClick={() => setJenDostupne((x) => !x)}
+              className="group flex h-8 items-center gap-2.5 text-sm font-medium whitespace-nowrap text-zinc-800"
+            >
+              <span
+                className={cx(
+                  'relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors',
+                  jenDostupne ? 'bg-teal-600' : 'bg-zinc-300 group-hover:bg-zinc-400',
+                )}
+              >
+                <span
+                  className={cx(
+                    'absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform',
+                    jenDostupne ? 'translate-x-[18px]' : 'translate-x-0.5',
+                  )}
+                />
+              </span>
+              Jen volná auta
+            </button>
+          </FiltrSekce>
         </div>
+
+        {aktivniFiltry.length > 0 && (
+          <div
+            className={cx(
+              'flex-wrap items-center gap-2 border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5',
+              filtryOtevreny ? 'flex' : 'hidden lg:flex',
+            )}
+          >
+            <span className="text-xs font-medium text-zinc-500">Aktivní filtry:</span>
+            {aktivniFiltry.map((f) => (
+              <button
+                key={f.klic}
+                onClick={f.zrusit}
+                className="group inline-flex h-7 items-center gap-1.5 rounded-full bg-white pr-2 pl-3 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200 transition-colors hover:ring-zinc-300"
+                aria-label={`Zrušit filtr ${f.text}`}
+              >
+                {f.text}
+                <X size={13} className="text-zinc-400 group-hover:text-zinc-700" />
+              </button>
+            ))}
+            <button onClick={zrusitVse} className="ml-auto text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline">
+              Zrušit vše
+            </button>
+          </div>
+        )}
       </Card>
 
       {!jeRidic && (
@@ -144,29 +271,25 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-zinc-500 tabular">
-          <span className="font-medium text-zinc-900">{vysledky.length}</span> z {s.vozidla.length} vozidel
-          {filtryAktivni && (
-            <button
-              className="ml-3 text-teal-700 hover:underline"
-              onClick={() => {
-                setLokalita('vse');
-                setMaxCena(400);
-                setOdemykani('vse');
-                setJenDostupne(true);
-              }}
-            >
-              Zrušit filtry
-            </button>
-          )}
+        <div className="text-sm text-zinc-500 tabular" aria-live="polite">
+          <span className="font-semibold text-zinc-900">{vysledky.length}</span>{' '}
+          {vysledky.length === 1 ? 'vozidlo' : vysledky.length >= 2 && vysledky.length <= 4 ? 'vozidla' : 'vozidel'} z {s.vozidla.length}
         </div>
         <label className="flex items-center gap-2 text-sm text-zinc-500">
-          Řadit
-          <select className={`${inputCls} h-9 w-auto py-0`} value={razeni} onChange={(e) => setRazeni(e.target.value as Razeni)}>
-            <option value="cena-asc">od nejlevnějšího</option>
-            <option value="cena-desc">od nejdražšího</option>
-            <option value="kauce">podle kauce</option>
-          </select>
+          <ArrowUpDown size={14} />
+          <span className="hidden sm:inline">Řadit</span>
+          <span className="relative">
+            <select
+              className="h-9 cursor-pointer appearance-none rounded-lg bg-white pr-8 pl-3 text-sm font-medium text-zinc-900 shadow-karta ring-1 ring-zinc-200 hover:ring-zinc-300 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+              value={razeni}
+              onChange={(e) => setRazeni(e.target.value as Razeni)}
+            >
+              <option value="cena-asc">Od nejlevnějšího</option>
+              <option value="cena-desc">Od nejdražšího</option>
+              <option value="kauce">Podle kauce</option>
+            </select>
+            <ChevronDown size={14} className="pointer-events-none absolute top-2.5 right-2.5 text-zinc-400" />
+          </span>
         </label>
       </div>
 
@@ -291,6 +414,34 @@ function Spec({ ikona: I, k, v }: { ikona: React.ElementType; k: string; v: stri
         <span className="truncate">{k}</span>
       </div>
       <div className="mt-0.5 truncate text-[13px] font-semibold text-zinc-800 tabular">{v}</div>
+    </div>
+  );
+}
+
+function FiltrSekce({
+  ikona: I,
+  popisek,
+  hodnota,
+  htmlFor,
+  children,
+}: {
+  ikona: React.ElementType;
+  popisek: string;
+  hodnota?: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  const Stitek = htmlFor ? 'label' : 'div';
+  return (
+    <div className="min-w-0 px-4 py-3 transition-colors focus-within:bg-zinc-50/80 hover:bg-zinc-50/60 lg:px-5 lg:py-3.5">
+      <Stitek {...(htmlFor ? { htmlFor } : {})} className="mb-1 flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+          <I size={13} className="text-zinc-400" />
+          {popisek}
+        </span>
+        {hodnota && <span className="text-[13px] font-semibold text-zinc-900 tabular">{hodnota}</span>}
+      </Stitek>
+      {children}
     </div>
   );
 }
