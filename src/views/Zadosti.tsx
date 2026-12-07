@@ -22,7 +22,7 @@ export function Zadosti() {
   return (
     <div className="space-y-6">
       <StrankaHlavicka
-        stitek="Majitelka"
+        stitek="Pro majitele"
         titulek="Žádosti o schválení"
         popis={`Rezervace, které DMN předalo k ručnímu rozhodnutí. Na odpověď máte ${SLA_MINUT} minut, jinak se žádost automaticky stornuje.`}
       />

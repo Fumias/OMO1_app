@@ -26,7 +26,15 @@ Díky `base: './'` ve `vite.config.ts` funguje build v libovolné podsložce (`h
 | Jan Novák | ověřený, rating 4.8 | auto-schválení u IoT i PIN aut |
 | Petr Svoboda | ověřený, rating 4.2 | IoT auto-schválení, PIN aut → ruční schválení majitelem (SLA 30 min) |
 | Karel Dvořák | neověřený, rating 5.0 | okamžité zamítnutí (`ZAMITNUTO_DMN`) |
-| Lucie Králová | majitelka 6 vozů | žádosti se SLA odpočtem, flotila, výdělky, hodnocení |
+| Lucie Králová | majitelka 7 vozů (Praha, HK) | žádosti se SLA odpočtem, flotila, výdělky, hodnocení |
+| Veronika Černá | ověřená, rating 4.5 | hraniční test: PIN auta ještě auto-schválí (`>= 4.5`) |
+| Ondřej Kučera | ověřený, rating 3.9 | ruční schválení i u IoT aut (`< 4.0`) |
+| Adéla Veselá | neověřená, rating 3.2 | okamžité zamítnutí |
+| Tomáš Marek | majitel 4 vozů (Brno) | vlastní žádosti a výdělky |
+| Martin Procházka | majitel 5 vozů (Praha, vč. prémiových) | vlastní žádosti a výdělky |
+| Eva Horáková | řidička i majitelka (Pardubice) | role `OBOJI` – vidí katalog, jízdy i své vozy; vlastní auto si rezervovat nemůže |
+
+Celkem 19 vozidel v 16 zónách ve 4 městech (Praha, Brno, Hradec Králové, Pardubice).
 
 ## Testovací scénáře
 

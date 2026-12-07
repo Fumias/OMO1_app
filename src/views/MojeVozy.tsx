@@ -24,7 +24,7 @@ export function MojeVozy() {
 
   return (
     <div className="space-y-6">
-      <StrankaHlavicka stitek="Majitelka" titulek="Moje vozy a výdělky" popis="Přehled flotily, vyúčtování jízd a hodnocení od řidičů." />
+      <StrankaHlavicka stitek="Pro majitele" titulek="Moje vozy a výdělky" popis="Přehled flotily, vyúčtování jízd a hodnocení od řidičů." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat ikona={Wallet} k="Čistý výdělek" v={kc(vydelek)} pozn={`z ${ukoncene.length} dokončených jízd`} zvyraznit />
         <Stat ikona={TrendingUp} k="Provize platformy" v={kc(provize)} pozn="15 % z nájmu a doplatků" />

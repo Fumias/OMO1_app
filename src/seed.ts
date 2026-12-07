@@ -1,4 +1,4 @@
-import type { AppState } from './types';
+import type { AppState, Hodnoceni, PredavaciProtokol, Rezervace, Uzivatel, Vozidlo, Vyuctovani } from './types';
 import { TESTOVACI_SADY, VERZE_STAVU } from './constants';
 
 const H = 3600_000;
@@ -19,6 +19,7 @@ export function vytvorSeed(): AppState {
   // Historická jízda 2: Petr Svoboda, Hyundai Kona, před 3 dny, doplatek za km zaplacen
   const r2Od = now - 3 * D;
   const r2Do = r2Od + 8 * H;
+  const h3 = historie3(now, sadaA);
 
   return {
     verze: VERZE_STAVU,
@@ -33,6 +34,7 @@ export function vytvorSeed(): AppState {
         rating: 4.8,
         pocet_hodnoceni: 24,
         popis_persony: 'Ověřený řidič – auto-schválení IoT i PIN',
+        mesto: 'Praha',
       },
       {
         id_uzivatele: 'U-002',
@@ -43,6 +45,7 @@ export function vytvorSeed(): AppState {
         rating: 4.2,
         pocet_hodnoceni: 11,
         popis_persony: 'Ověřený řidič – IoT auto, PIN ručně majitel',
+        mesto: 'Hradec Králové',
       },
       {
         id_uzivatele: 'U-003',
@@ -53,6 +56,7 @@ export function vytvorSeed(): AppState {
         rating: 5.0,
         pocet_hodnoceni: 2,
         popis_persony: 'Neověřený profil – DMN zamítne',
+        mesto: 'Brno',
       },
       {
         id_uzivatele: 'U-004',
@@ -62,8 +66,11 @@ export function vytvorSeed(): AppState {
         overeny_profil: true,
         rating: 4.9,
         pocet_hodnoceni: 37,
-        popis_persony: 'Majitelka 6 vozů – schvalování, výdělky',
+        popis_persony: 'Majitelka 7 vozů (Praha, HK) – schvalování, výdělky',
+        role_popisek: 'Majitelka',
+        mesto: 'Praha',
       },
+      ...DALSI_UZIVATELE,
     ],
     vozidla: [
       {
@@ -168,6 +175,7 @@ export function vytvorSeed(): AppState {
         pocet_mist: 5,
         barva: '#15803d',
       },
+      ...DALSI_VOZIDLA,
     ],
     rezervace: [
       {
@@ -200,12 +208,14 @@ export function vytvorSeed(): AppState {
         stav_rezervace: 'UKONCENA',
         cas_vytvoreni: iso(r2Od - D),
       },
+      ...h3.rezervace,
     ],
     protokoly: [
       protokol('PP-0001', 'REZ-0001', 'VSTUPNI', 48210, 92, '50.1003, 14.3929', sadaA, r1Od + 5 * 60_000),
       protokol('PP-0002', 'REZ-0001', 'VYSTUPNI', 48354, 90, '50.1007, 14.3921', sadaA, r1Do - 12 * 60_000),
       protokol('PP-0003', 'REZ-0002', 'VSTUPNI', 21450, 95, '50.0755, 14.4489', sadaA, r2Od + 2 * 60_000),
       protokol('PP-0004', 'REZ-0002', 'VYSTUPNI', 21640, 96, '50.0751, 14.4493', sadaA, r2Do - 5 * 60_000),
+      ...h3.protokoly,
     ],
     vyuctovani: [
       {
@@ -248,6 +258,7 @@ export function vytvorSeed(): AppState {
         pohledavka_ridic: 0,
         finalizovano: true,
       },
+      ...h3.vyuctovani,
     ],
     hodnoceni: [
       {
@@ -277,6 +288,7 @@ export function vytvorSeed(): AppState {
         komentar: 'Překročen limit km, jinak v pořádku.',
         cas_vytvoreni: iso(r2Do + H),
       },
+      ...h3.hodnoceni,
     ],
     audit: [
       {
@@ -284,7 +296,7 @@ export function vytvorSeed(): AppState {
         cas: iso(now - 1000),
         id_rezervace: null,
         krok_procesu: 'INICIALIZACE',
-        detail: 'Načtena výchozí testovací data (4 uživatelé, 6 vozidel, 2 historické jízdy).',
+        detail: `Načtena výchozí testovací data (${4 + DALSI_UZIVATELE.length} uživatelů, ${6 + DALSI_VOZIDLA.length} vozidel ve 4 městech, 3 historické jízdy).`,
         vysledek: 'INFO',
       },
     ],
@@ -313,4 +325,191 @@ function protokol(
     ai_kontrola_ok: true,
     cas_vytvoreni: iso(cas),
   };
+}
+
+// ---------------------------------------------------------------- rozšířená testovací data
+
+const DALSI_UZIVATELE: Uzivatel[] = [
+  {
+    id_uzivatele: 'U-005',
+    jmeno_prijmeni: 'Tomáš Marek',
+    email: 'tomas.marek@example.cz',
+    role: 'MAJITEL',
+    overeny_profil: true,
+    rating: 4.7,
+    pocet_hodnoceni: 19,
+    popis_persony: 'Majitel 4 vozů v Brně',
+    role_popisek: 'Majitel',
+    mesto: 'Brno',
+  },
+  {
+    id_uzivatele: 'U-006',
+    jmeno_prijmeni: 'Eva Horáková',
+    email: 'eva.horakova@example.cz',
+    role: 'OBOJI',
+    overeny_profil: true,
+    rating: 4.6,
+    pocet_hodnoceni: 14,
+    popis_persony: 'Pronajímá 3 vozy v Pardubicích a sama si auta půjčuje',
+    role_popisek: 'Řidička i majitelka',
+    mesto: 'Pardubice',
+  },
+  {
+    id_uzivatele: 'U-007',
+    jmeno_prijmeni: 'Martin Procházka',
+    email: 'martin.prochazka@example.cz',
+    role: 'MAJITEL',
+    overeny_profil: true,
+    rating: 4.3,
+    pocet_hodnoceni: 8,
+    popis_persony: 'Majitel 5 vozů v Praze (vč. prémiových)',
+    role_popisek: 'Majitel',
+    mesto: 'Praha',
+  },
+  {
+    id_uzivatele: 'U-008',
+    jmeno_prijmeni: 'Veronika Černá',
+    email: 'veronika.cerna@example.cz',
+    role: 'RIDIC',
+    overeny_profil: true,
+    rating: 4.5,
+    pocet_hodnoceni: 16,
+    popis_persony: 'Hraniční test: rating přesně 4.5 → PIN auta ještě auto-schválí',
+    role_popisek: 'Řidička',
+    mesto: 'Brno',
+  },
+  {
+    id_uzivatele: 'U-009',
+    jmeno_prijmeni: 'Ondřej Kučera',
+    email: 'ondrej.kucera@example.cz',
+    role: 'RIDIC',
+    overeny_profil: true,
+    rating: 3.9,
+    pocet_hodnoceni: 7,
+    popis_persony: 'Rating 3.9 → ruční schválení i u IoT aut',
+    mesto: 'Pardubice',
+  },
+  {
+    id_uzivatele: 'U-010',
+    jmeno_prijmeni: 'Adéla Veselá',
+    email: 'adela.vesela@example.cz',
+    role: 'RIDIC',
+    overeny_profil: false,
+    rating: 3.2,
+    pocet_hodnoceni: 1,
+    popis_persony: 'Neověřený profil s nízkým ratingem – DMN zamítne',
+    role_popisek: 'Řidička',
+    mesto: 'Praha',
+  },
+];
+
+function auto(
+  id: string,
+  majitel: string,
+  model: string,
+  spz: string,
+  zona: string,
+  iot: boolean,
+  [sazba, limit, extra, kauce]: [number, number, number, number],
+  [karoserie, palivo, barva]: [string, string, string],
+  stav: Vozidlo['stav_dostupnosti'] = 'DOSTUPNE',
+): Vozidlo {
+  return {
+    id_vozidla: id,
+    id_majitele: majitel,
+    znacka_model: model,
+    spz,
+    lokalita_zona: zona,
+    chytre_odemykani: iot,
+    sazba_hodina: sazba,
+    limit_km_den: limit,
+    sazba_extra_km: extra,
+    vyse_kauce: kauce,
+    stav_dostupnosti: stav,
+    typ_karoserie: karoserie,
+    palivo,
+    pocet_mist: 5,
+    barva,
+  };
+}
+
+const DALSI_VOZIDLA: Vozidlo[] = [
+  // Martin Procházka – Praha
+  auto('V-107', 'U-007', 'Volkswagen ID.3 Pro', '7AX 2218', 'Praha – Holešovice', true, [199, 200, 6, 8000], ['Hatchback', 'Elektro', '#0ea5e9']),
+  auto('V-108', 'U-007', 'BMW 320d Touring', '3AZ 9051', 'Praha – Žižkov', false, [279, 250, 7, 12000], ['Kombi', 'Nafta', '#334155']),
+  auto('V-109', 'U-007', 'Kia Ceed 1.5 T-GDi', '8AB 4417', 'Praha – Pankrác', false, [139, 200, 4, 5000], ['Hatchback', 'Benzín', '#f4f4f5']),
+  auto('V-110', 'U-007', 'BMW iX xDrive40', '2BA 0090', 'Praha – Letňany', true, [459, 200, 9, 20000], ['SUV', 'Elektro', '#1f2937']),
+  auto('V-111', 'U-007', 'Škoda Enyaq iV 80', '4AR 6633', 'Praha – Karlín', true, [259, 250, 6, 10000], ['SUV', 'Elektro', '#4d7c0f']),
+  // Tomáš Marek – Brno
+  auto('V-112', 'U-005', 'Škoda Superb Combi', '5B4 1290', 'Brno – Centrum', false, [219, 250, 5, 9000], ['Kombi', 'Nafta', '#78350f']),
+  auto('V-113', 'U-005', 'Toyota Yaris Hybrid', '1B8 7742', 'Brno – Královo Pole', true, [119, 150, 4, 4000], ['Hatchback', 'Hybrid', '#dc2626']),
+  auto('V-114', 'U-005', 'Ford Kuga PHEV', '6B2 3381', 'Brno – Líšeň', false, [189, 200, 5, 8000], ['SUV', 'Plug-in hybrid', '#57534e']),
+  auto('V-115', 'U-005', 'Mazda 3 Sedan', '9B1 5026', 'Brno – Centrum', true, [169, 200, 5, 6000], ['Sedan', 'Benzín', '#991b1b'], 'NEDOSTUPNE'),
+  // Eva Horáková – Pardubice
+  auto('V-116', 'U-006', 'Renault Clio TCe', '3E5 2210', 'Pardubice – Centrum', false, [89, 150, 3, 3500], ['Hatchback', 'Benzín', '#eab308']),
+  auto('V-117', 'U-006', 'Hyundai Tucson Hybrid', '2E9 8817', 'Pardubice – Polabiny', true, [209, 250, 5, 9000], ['SUV', 'Hybrid', '#cbd5e1']),
+  auto('V-118', 'U-006', 'Peugeot 508 SW', '7E1 4402', 'Pardubice – Centrum', false, [199, 250, 5, 8000], ['Kombi', 'Nafta', '#1e40af']),
+  // Lucie Králová – Hradec Králové
+  auto('V-119', 'U-004', 'Volvo XC40 Recharge', '5H7 1124', 'Hradec Králové – Slezské Předměstí', true, [299, 200, 7, 12000], ['SUV', 'Elektro', '#0f766e']),
+];
+
+/** Historická jízda 3: Veronika Černá, Toyota Yaris (Tomáš Marek), před 4 dny, bez doplatku */
+function historie3(now: number, fotky: string[]) {
+  const od = now - 4 * D;
+  const do_ = od + 6 * H;
+  const rezervace: Rezervace[] = [
+    {
+      id_rezervace: 'REZ-0003',
+      id_ridice: 'U-008',
+      id_vozidla: 'V-113',
+      cas_od: iso(od),
+      cas_do: iso(do_),
+      skutecny_start: iso(od + 4 * 60_000),
+      skutecny_konec: iso(do_ - 20 * 60_000),
+      zpusob_schvaleni: 'AUTO_SCHVALENI',
+      sla_vyprsi_v: null,
+      pojisteni_aktivni: true,
+      predavaci_pin: null,
+      stav_rezervace: 'UKONCENA',
+      cas_vytvoreni: iso(od - D),
+    },
+  ];
+  const protokoly: PredavaciProtokol[] = [
+    protokol('PP-0005', 'REZ-0003', 'VSTUPNI', 33120, 80, '49.2268, 16.5935', fotky, od + 3 * 60_000),
+    protokol('PP-0006', 'REZ-0003', 'VYSTUPNI', 33228, 82, '49.2271, 16.5931', fotky, do_ - 20 * 60_000),
+  ];
+  const vyuctovani: Vyuctovani[] = [
+    {
+      id_vyuctovani: 'VY-0003',
+      id_rezervace: 'REZ-0003',
+      blokovana_kauce: 4000,
+      zakladni_najem: 714,
+      doplatek_celkem: 0,
+      stav_platby_doplatku: 'NENI',
+      garance_aktivovana: false,
+      provize_platformy: 107.1,
+      vydelek_majitele: 606.9,
+      platebni_token: 'tok_visa_Ve7rN2kd',
+      karta_maska: 'Visa •••• 7310',
+      stav_predautorizace: 'ZUCTOVANO',
+      doplatek_km: 0,
+      doplatek_palivo: 0,
+      ujete_km: 108,
+      povolene_km: 150,
+      pohledavka_ridic: 0,
+      finalizovano: true,
+    },
+  ];
+  const hodnoceni: Hodnoceni[] = [
+    {
+      id_hodnoceni: 'H-0004',
+      id_rezervace: 'REZ-0003',
+      id_autora: 'U-005',
+      id_hodnoceneho: 'U-008',
+      hvezdicky: 5,
+      komentar: 'Bezproblémová řidička, auto vrátila dobité.',
+      cas_vytvoreni: iso(do_ + 3 * H),
+    },
+  ];
+  return { rezervace, protokoly, vyuctovani, hodnoceni };
 }

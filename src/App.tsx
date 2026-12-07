@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Car, ClipboardList, Inbox, KeyRound, ScrollText, Wallet } from 'lucide-react';
-import { dataBylaObnovena, proved, useStav } from './store';
+import { dataAktualizovana, dataBylaObnovena, proved, useStav } from './store';
 import { kontrolaSla } from './logic/process';
 import { Hlavicka } from './components/Hlavicka';
 import { Katalog } from './views/Katalog';
@@ -28,6 +28,7 @@ export default function App() {
   // Upozornění, pokud byla lokální data poškozená / podvržená a nahrazena výchozími
   useEffect(() => {
     if (dataBylaObnovena) toast('varovani', 'Lokální data byla neplatná nebo poškozená – načtena výchozí testovací data.');
+    else if (dataAktualizovana) toast('info', 'Testovací data byla aktualizována na novou verzi (více aut, majitelů a uživatelů).');
   }, [toast]);
 
   // Globální SLA časovač – kontrola každou sekundu

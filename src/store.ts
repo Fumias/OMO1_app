@@ -23,7 +23,9 @@ export function jePlatnyStav(s: unknown): s is AppState {
       ['RIDIC', 'MAJITEL', 'OBOJI'].includes(u.role) &&
       typeof u.overeny_profil === 'boolean' &&
       jeCislo(u.rating, 1, 5) &&
-      jeCislo(u.pocet_hodnoceni, 0, 1e6),
+      jeCislo(u.pocet_hodnoceni, 0, 1e6) &&
+      (u.role_popisek === undefined || jeText(u.role_popisek, 40)) &&
+      (u.mesto === undefined || jeText(u.mesto, 60)),
   );
   const vozidlaOk = st.vozidla.every(
     (v) =>
@@ -54,6 +56,8 @@ export function jePlatnyStav(s: unknown): s is AppState {
 
 /** true = při načtení byla nalezena poškozená / podvržená data a nahrazena seedem */
 export let dataBylaObnovena = false;
+/** true = uložená data byla ze starší verze seedu a byla nahrazena novými testovacími daty */
+export let dataAktualizovana = false;
 
 function nacti(): AppState {
   try {
@@ -62,6 +66,11 @@ function nacti(): AppState {
       if (raw.length <= MAX_VELIKOST_STAVU) {
         const s: unknown = JSON.parse(raw);
         if (jePlatnyStav(s)) return s;
+        const verze = (s as { verze?: unknown } | null)?.verze;
+        if (typeof verze === 'number' && verze < VERZE_STAVU) {
+          dataAktualizovana = true;
+          return vytvorSeed();
+        }
       }
       dataBylaObnovena = true;
     }

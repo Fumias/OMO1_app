@@ -12,6 +12,10 @@ export interface Uzivatel {
   pocet_hodnoceni: number;
   /** Doplňkový popis persony pro testovací přepínač */
   popis_persony?: string;
+  /** Zobrazovaný název role (např. „Majitelka“, „Řidička“) */
+  role_popisek?: string;
+  /** Domovské město (jen pro zobrazení) */
+  mesto?: string;
 }
 
 export type StavDostupnosti = 'DOSTUPNE' | 'REZERVOVANO' | 'AKTIVNI_JIZDA' | 'NEDOSTUPNE';

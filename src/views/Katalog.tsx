@@ -27,6 +27,7 @@ import type { Vozidlo } from '../types';
 import type { Zalozka } from '../App';
 import { AutoObrazek } from '../components/AutoObrazek';
 import { RezervacePruvodce } from '../components/RezervacePruvodce';
+import { VyberLokality } from '../components/VyberLokality';
 import { Badge, Button, Card, Prazdne, StavVozuBadge, StrankaHlavicka, cx } from '../components/ui';
 
 type Odemykani = 'vse' | 'iot' | 'pin';
@@ -48,6 +49,13 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
   const [filtryOtevreny, setFiltryOtevreny] = useState(false);
 
   const mesta = [...new Set(Object.values(ZONY).map((z) => z.mesto))];
+  // počty aut v zónách (respektují filtr dostupnosti, aby čísla odpovídala výsledkům)
+  const poctyZon = useMemo(() => {
+    const p: Record<string, number> = {};
+    for (const v of s.vozidla)
+      if (!jenDostupne || v.stav_dostupnosti === 'DOSTUPNE') p[v.lokalita_zona] = (p[v.lokalita_zona] ?? 0) + 1;
+    return p;
+  }, [s.vozidla, jenDostupne]);
   const dostupnych = s.vozidla.filter((v) => v.stav_dostupnosti === 'DOSTUPNE').length;
 
   const vysledky = useMemo(
@@ -59,7 +67,7 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
               if (ZONY[v.lokalita_zona]?.mesto !== lokalita.slice(6)) return false;
             } else if (v.lokalita_zona !== lokalita) return false;
           }
-          if (v.sazba_hodina > maxCena) return false;
+          if (maxCena < CENA_MAX && v.sazba_hodina > maxCena) return false; // max. hodnota = bez omezení
           if (odemykani === 'iot' && !v.chytre_odemykani) return false;
           if (odemykani === 'pin' && v.chytre_odemykani) return false;
           if (jenDostupne && v.stav_dostupnosti !== 'DOSTUPNE') return false;
@@ -97,7 +105,7 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
       <StrankaHlavicka
         stitek="Katalog vozidel"
         titulek="Auta od lidí ve vašem okolí"
-        popis="Soukromá auta v Praze a Hradci Králové. Každá jízda je krytá garantovaným pojištěním platformy."
+        popis="Soukromá auta v Praze, Brně, Hradci Králové a Pardubicích. Každá jízda je krytá garantovaným pojištěním platformy."
         akce={
           <div className="flex gap-6 text-sm">
             <div>
@@ -106,13 +114,13 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
             </div>
             <div>
               <div className="text-2xl font-semibold tabular">{Object.keys(ZONY).length}</div>
-              <div className="text-xs text-zinc-500">zón ve 2 městech</div>
+              <div className="text-xs text-zinc-500">zón ve {mesta.length} městech</div>
             </div>
           </div>
         }
       />
 
-      <Card className="fade-up overflow-hidden">
+      <Card className="fade-up relative z-20">
         {/* Mobil: sbalitelná hlavička filtrů */}
         <button
           onClick={() => setFiltryOtevreny((o) => !o)}
@@ -137,32 +145,9 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
             filtryOtevreny ? 'grid' : 'hidden',
           )}
         >
-          <FiltrSekce ikona={MapPin} popisek="Lokalita" htmlFor="filtr-lokalita">
-            <div className="relative">
-              <select
-                id="filtr-lokalita"
-                className="h-8 w-full cursor-pointer appearance-none truncate bg-transparent pr-7 text-sm font-medium text-zinc-900 focus:outline-none"
-                value={lokalita}
-                onChange={(e) => setLokalita(e.target.value)}
-              >
-                <option value="vse">Všechny lokality</option>
-                {mesta.map((m) => (
-                  <optgroup key={m} label={m}>
-                    <option value={`mesto:${m}`}>{m} – všechny zóny</option>
-                    {Object.entries(ZONY)
-                      .filter(([, z]) => z.mesto === m)
-                      .map(([n]) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              </select>
-              <ChevronDown size={16} className="pointer-events-none absolute top-2 right-0 text-zinc-400" />
-            </div>
+          <FiltrSekce ikona={MapPin} popisek="Lokalita">
+            <VyberLokality hodnota={lokalita} onZmena={setLokalita} pocty={poctyZon} />
           </FiltrSekce>
-
           <FiltrSekce
             ikona={Banknote}
             popisek="Cena za hodinu"
@@ -240,7 +225,7 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
         {aktivniFiltry.length > 0 && (
           <div
             className={cx(
-              'flex-wrap items-center gap-2 border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5',
+              'flex-wrap items-center gap-2 rounded-b-2xl border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5',
               filtryOtevreny ? 'flex' : 'hidden lg:flex',
             )}
           >
@@ -266,7 +251,7 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
       {!jeRidic && (
         <div className="flex items-start gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200/70">
           <Users size={18} className="mt-0.5 shrink-0" />
-          Jste přihlášena jako majitelka – katalog slouží jen k náhledu. Pro rezervaci přepněte v hlavičce na personu řidiče.
+          Účet {ja.jmeno_prijmeni} má jen roli majitele – katalog slouží k náhledu. Pro rezervaci přepněte v hlavičce na personu řidiče.
         </div>
       )}
 
@@ -298,7 +283,8 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {vysledky.map((v, i) => {
-            const dmn = jeRidic ? dmnTriaz(ja, v) : null;
+            const vlastni = v.id_majitele === ja.id_uzivatele;
+            const dmn = jeRidic && !vlastni ? dmnTriaz(ja, v) : null;
             const majitel = s.uzivatele.find((u) => u.id_uzivatele === v.id_majitele)!;
             const dostupne = v.stav_dostupnosti === 'DOSTUPNE';
             return (
@@ -354,7 +340,7 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
                     <span className="flex items-center gap-1">
                       <Star size={12} className="fill-amber-400 text-amber-400" />
                       <span className="font-medium text-zinc-700 tabular">{majitel.rating.toFixed(2)}</span>
-                      {majitel.jmeno_prijmeni.split(' ')[0]}
+                      {vlastni ? 'Vy' : majitel.jmeno_prijmeni.split(' ')[0]}
                     </span>
                   </div>
 
@@ -375,8 +361,10 @@ export function Katalog({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
                   )}
 
                   <div className="mt-auto pt-4">
-                    <Button className="w-full" disabled={!jeRidic || !dostupne} onClick={() => setVybrany(v)}>
-                      {dostupne ? (
+                    <Button className="w-full" disabled={!jeRidic || !dostupne || vlastni} onClick={() => setVybrany(v)}>
+                      {vlastni ? (
+                        'Váš vůz'
+                      ) : dostupne ? (
                         <>
                           Rezervovat <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
                         </>

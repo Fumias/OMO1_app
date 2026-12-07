@@ -5,7 +5,14 @@ import { log } from '../logic/process';
 import type { Uzivatel } from '../types';
 import { Badge, Rating, cx, useToast } from './ui';
 
-const ROLE: Record<Uzivatel['role'], string> = { RIDIC: 'Řidič', MAJITEL: 'Majitelka', OBOJI: 'Řidič i majitel' };
+const ROLE: Record<Uzivatel['role'], string> = { RIDIC: 'Řidič', MAJITEL: 'Majitel', OBOJI: 'Řidič i majitel' };
+export const rolePopisek = (u: Uzivatel) => u.role_popisek ?? ROLE[u.role];
+
+const SKUPINY: { nazev: string; role: Uzivatel['role'] }[] = [
+  { nazev: 'Řidiči', role: 'RIDIC' },
+  { nazev: 'Majitelé', role: 'MAJITEL' },
+  { nazev: 'Řidiči i majitelé', role: 'OBOJI' },
+];
 
 export function Avatar({ u, velky }: { u: Uzivatel; velky?: boolean }) {
   const ini = u.jmeno_prijmeni
@@ -17,6 +24,12 @@ export function Avatar({ u, velky }: { u: Uzivatel; velky?: boolean }) {
     'U-002': 'from-sky-500 to-sky-700',
     'U-003': 'from-rose-400 to-rose-600',
     'U-004': 'from-violet-500 to-violet-700',
+    'U-005': 'from-amber-500 to-orange-600',
+    'U-006': 'from-fuchsia-500 to-pink-600',
+    'U-007': 'from-indigo-500 to-indigo-700',
+    'U-008': 'from-emerald-500 to-emerald-700',
+    'U-009': 'from-cyan-500 to-blue-600',
+    'U-010': 'from-orange-400 to-red-500',
   };
   return (
     <span
@@ -107,7 +120,7 @@ export function Hlavicka({ navigace }: { navigace: ReactNode }) {
               <span className="text-left leading-tight">
                 <span className="block max-w-[8.5rem] truncate text-sm font-medium">{ja.jmeno_prijmeni}</span>
                 <span className="block text-[11px] text-zinc-400 tabular">
-                  {ROLE[ja.role]} · ★ {ja.rating.toFixed(2)}
+                  {rolePopisek(ja)} · ★ {ja.rating.toFixed(2)}
                 </span>
               </span>
               <ChevronDown size={16} className={cx('text-zinc-500 transition-transform', otevreno && 'rotate-180')} />
@@ -119,10 +132,18 @@ export function Hlavicka({ navigace }: { navigace: ReactNode }) {
                   <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">Testovací persony</span>
                   <span className="text-[11px] text-zinc-400">bez hesla</span>
                 </div>
-                <ul role="listbox" className="p-1.5">
-                  {s.uzivatele.map((u) => (
-                    <li key={u.id_uzivatele}>
+                <div role="listbox" aria-label="Testovací persony" className="max-h-[min(30rem,70vh)] overflow-y-auto overscroll-contain p-1.5">
+                  {SKUPINY.map((sk) => {
+                    const clenove = s.uzivatele.filter((u) => u.role === sk.role);
+                    if (!clenove.length) return null;
+                    return (
+                      <div key={sk.role} role="group" aria-label={sk.nazev}>
+                        <div className="sticky top-0 z-10 bg-white/95 px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase backdrop-blur">
+                          {sk.nazev} <span className="font-normal">({clenove.length})</span>
+                        </div>
+                  {clenove.map((u) => (
                       <button
+                        key={u.id_uzivatele}
                         role="option"
                         aria-selected={u.id_uzivatele === ja.id_uzivatele}
                         onClick={() => prepni(u.id_uzivatele)}
@@ -145,15 +166,17 @@ export function Hlavicka({ navigace }: { navigace: ReactNode }) {
                             )}
                           </span>
                           <span className="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
-                            {ROLE[u.role]} · <Rating rating={u.rating} pocet={u.pocet_hodnoceni} />
+                            {u.mesto ? `${u.mesto} · ` : ''}<Rating rating={u.rating} pocet={u.pocet_hodnoceni} />
                           </span>
                           {u.popis_persony && <span className="mt-1 block text-xs text-zinc-600">{u.popis_persony}</span>}
                         </span>
                         {u.id_uzivatele === ja.id_uzivatele && <Check size={16} className="mt-1 text-teal-700" />}
                       </button>
-                    </li>
                   ))}
-                </ul>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>

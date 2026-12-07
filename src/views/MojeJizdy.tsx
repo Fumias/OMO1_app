@@ -26,7 +26,7 @@ export function MojeJizdy({ onPrejit }: { onPrejit: (z: Zalozka) => void }) {
   return (
     <div className="space-y-6">
       <StrankaHlavicka
-        stitek="Řidič"
+        stitek="Pro řidiče"
         titulek="Moje jízdy"
         popis="Rezervace, převzetí a vrácení vozu, vyúčtování a vzájemné hodnocení."
         akce={
