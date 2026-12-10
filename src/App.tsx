@@ -103,7 +103,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col">
       <Hlavicka navigace={navigace} />
 
-      <main key={zalozka + ja.id_uzivatele} className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-8">
+      <main key={zalozka + ja.id_uzivatele} className={cx('mx-auto w-full flex-1 px-3 py-6 sm:px-6 sm:py-8', zalozka === 'katalog' ? 'max-w-[88rem] pb-24 lg:pb-8' : 'max-w-6xl')}>
         {zalozka === 'katalog' && <Katalog onPrejit={setZalozka} />}
         {zalozka === 'jizdy' && jeRidic && <MojeJizdy onPrejit={setZalozka} />}
         {zalozka === 'zadosti' && jeMajitel && <Zadosti />}

@@ -72,7 +72,7 @@ export function vytvorSeed(): AppState {
       },
       ...DALSI_UZIVATELE,
     ],
-    vozidla: [
+    vozidla: sPolohami([
       {
         id_vozidla: 'V-101',
         id_majitele: 'U-004',
@@ -176,7 +176,7 @@ export function vytvorSeed(): AppState {
         barva: '#15803d',
       },
       ...DALSI_VOZIDLA,
-    ],
+    ]),
     rezervace: [
       {
         id_rezervace: 'REZ-0001',
@@ -414,7 +414,7 @@ function auto(
   [karoserie, palivo, barva]: [string, string, string],
   stav: Vozidlo['stav_dostupnosti'] = 'DOSTUPNE',
 ): Vozidlo {
-  return {
+  return sPolohou({
     id_vozidla: id,
     id_majitele: majitel,
     znacka_model: model,
@@ -430,7 +430,41 @@ function auto(
     palivo,
     pocet_mist: 5,
     barva,
-  };
+  });
+}
+
+/** Reálná parkovací místa vozů (WGS84) – leží uvnitř geofence své zóny */
+const POLOHY: Record<string, [number, number, string]> = {
+  'V-101': [50.0927, 14.4476, 'Křižíkova'],
+  'V-102': [50.0766, 14.4418, 'Mánesova'],
+  'V-103': [50.1027, 14.3952, 'Jugoslávských partyzánů'],
+  'V-104': [50.2086, 15.8311, 'Gočárova třída'],
+  'V-105': [50.0729, 14.4049, 'Štefánikova'],
+  'V-106': [50.1856, 15.8668, 'Hradecká'],
+  'V-107': [50.1011, 14.4331, 'Dukelských hrdinů'],
+  'V-108': [50.0851, 14.4499, 'Seifertova'],
+  'V-109': [50.0531, 14.4371, 'Na Pankráci'],
+  'V-110': [50.1334, 14.5124, 'Beranových'],
+  'V-111': [50.0939, 14.4514, 'Thámova'],
+  'V-112': [49.2009, 16.6021, 'Kounicova'],
+  'V-113': [49.2254, 16.5961, 'Palackého třída'],
+  'V-114': [49.2101, 16.6871, 'Jírova'],
+  'V-115': [49.1941, 16.6041, 'Husova'],
+  'V-116': [50.0376, 15.7781, 'třída Míru'],
+  'V-117': [50.0544, 15.7611, 'Kosmonautů'],
+  'V-118': [50.0351, 15.7721, 'Palackého třída'],
+  'V-119': [50.2159, 15.8601, 'Hradecká'],
+};
+
+type BezPolohy = Omit<Vozidlo, 'lat' | 'lng'> & Partial<Pick<Vozidlo, 'lat' | 'lng'>>;
+
+function sPolohami(vozy: BezPolohy[]): Vozidlo[] {
+  return vozy.map(sPolohou);
+}
+
+function sPolohou(v: BezPolohy): Vozidlo {
+  const [lat, lng, ulice] = POLOHY[v.id_vozidla];
+  return { ...v, lat, lng, ulice };
 }
 
 const DALSI_VOZIDLA: Vozidlo[] = [

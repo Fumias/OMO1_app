@@ -2,7 +2,7 @@
 
 Spustitelný webový prototyp platformy pro sdílení soukromých aut. Pokrývá TO-BE proces (BPMN + DMN) od rezervace přes převzetí vozu, jízdu a vrácení až po vyúčtování a hodnocení. Každý krok se zapisuje do auditního logu.
 
-**Stack:** React, TypeScript, Vite, Tailwind CSS, lucide-react. Aplikace je čistě statická a stav ukládá do `localStorage`. Tlačítko **Reset dat** v hlavičce vrátí výchozí testovací data.
+**Stack:** React, TypeScript, Vite, Tailwind CSS, lucide-react, Leaflet + react-leaflet (mapa). Aplikace je čistě statická a stav ukládá do `localStorage`. Tlačítko **Reset dat** v hlavičce vrátí výchozí testovací data.
 
 ## Spuštění
 
@@ -34,7 +34,14 @@ Díky `base: './'` ve `vite.config.ts` funguje build v libovolné podsložce (`h
 | Martin Procházka | majitel 5 vozů (Praha, vč. prémiových) | vlastní žádosti a výdělky |
 | Eva Horáková | řidička i majitelka (Pardubice) | role `OBOJI` – vidí katalog, jízdy i své vozy; vlastní auto si rezervovat nemůže |
 
-Celkem 19 vozidel v 16 zónách ve 4 městech (Praha, Brno, Hradec Králové, Pardubice).
+Celkem 19 vozidel v 16 zónách ve 4 městech (Praha, Brno, Hradec Králové, Pardubice). Každé auto má reálné GPS souřadnice parkovacího místa (`lat`, `lng`, `ulice`) a každá zóna kruhovou geofence (`polomer_m`).
+
+## Mapa
+
+- **Katalog:** na desktopu dvoupanelové rozvržení (seznam + mapa), na mobilu přepínač **Seznam / Mapa**. Piny ukazují cenu za hodinu (zelený = `DOSTUPNE`, šedý = ostatní).
+- **Propojení:** najetí na kartu zvýrazní pin, kliknutí na kartu na něj plynule vycentruje mapu. Kliknutí na pin otevře bublinu s názvem, SPZ, cenou, typem odemykání a tlačítkem **Rezervovat** a zvýrazní kartu v seznamu.
+- **Ukončení jízdy (FR-08):** mapa zóny s geofence, původním parkovacím místem a aktuální polohou vozu. Kontrola počítá skutečnou vzdálenost od středu zóny (haversine). V simulaci lze vůz přeparkovat kliknutím do mapy. Po vrácení zůstane vůz v katalogu na nové poloze.
+- **Podklad:** dlaždice OpenStreetMap bez API klíče. Pouze pro dlaždice se posílá `Referer` (jen origin), protože ho vyžadují zásady OSM.
 
 ## Testovací scénáře
 
@@ -42,7 +49,7 @@ Celkem 19 vozidel v 16 zónách ve 4 městech (Praha, Brno, Hradec Králové, Pa
 2. **Zamítnutí DMN (pravidlo 1):** Karel → libovolné auto → zamítnuto, blokace uvolněna, vůz zůstává dostupný.
 3. **Ruční schválení (pravidlo 4):** Petr → auto s PIN (Hyundai Kona, Dacia Duster) → Lucie v záložce *Žádosti*: Schválit / Zamítnout / **Simulovat vypršení SLA (+30 min)**.
 4. **Převzetí a AI kontrola:** *Moje jízdy → Převzít vůz*. Sada B (neúplná) nebo přepínač „Nekvalitní“ vynutí opakované nahrání. Po úspěchu se zobrazí IoT telemetrie s tlačítkem odemknutí nebo 6místný PIN.
-5. **Ukončení jízdy:** přepínač GPS „Mimo zónu“ zablokuje ukončení. V zóně proběhne paralelní rozdělení: vůz je okamžitě dostupný, zpřístupní se hodnocení a spustí se vyúčtování.
+5. **Ukončení jízdy:** přepínač GPS „Mimo zónu“ nebo kliknutí do mapy mimo kruh zóny zablokuje ukončení. V zóně proběhne paralelní rozdělení: vůz je okamžitě dostupný, zpřístupní se hodnocení a spustí se vyúčtování.
 6. **Doplatek a garance:** scénář „Překročen limit km“ nebo „Nedotankováno“ spolu s přepínačem „Platba selže“ aktivuje garanci platformy a eviduje pohledávku.
 7. **Audit log:** filtry podle rezervace, kategorie (DMN, SLA, AI, GPS, paralelní větve, finance) a výsledku. Export do CSV nebo JSON.
 
@@ -63,11 +70,12 @@ src/
 
 | Hrozba | Ochrana |
 |---|---|
-| XSS (jména, komentáře, názvy souborů, audit log) | React escapuje veškerý text, nikde `dangerouslySetInnerHTML`/`eval`; přísná **Content-Security-Policy** (`script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`) vkládaná do produkčního buildu |
+| XSS (jména, komentáře, názvy souborů, audit log) | React escapuje veškerý text, nikde `dangerouslySetInnerHTML`/`eval`; přísná **Content-Security-Policy** (`script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`, obrázky jen z vlastního originu a `tile.openstreetmap.org`) vkládaná do produkčního buildu |
 | Neoprávněné akce (cizí persona schválí / převezme / ohodnotí) | Autorizace v byznys logice (ne jen skrytím tlačítek): rezervace jen za sebe, schvalování a správa vozu jen majitelem, převzetí/ukončení/IoT jen řidičem, hodnocení jen účastníky ukončené jízdy; každý odepřený pokus se zapíše do audit logu |
 | Podvržená / poškozená data v `localStorage` | Validace struktury a typů při načtení, limit 4 MB, při chybě návrat k výchozím datům s upozorněním; ErrorBoundary s tlačítkem obnovy |
 | Manipulace se vstupy | Validace termínu (neplatné/minulé datum, max. 30 dní), tachometru (celé číslo, nesmí klesnout, věrohodnost nájezdu), paliva 0–100 %, hvězdiček 1–5, komentáře (max. 300 znaků, bez řídicích a bidi znaků) |
 | Únik předávacího PINu | PIN generován přes `crypto.getRandomValues`, v audit logu jen maskovaný (`••••93`), celý jej vidí pouze řidič |
+| Mapové piny | HTML pinů (`L.divIcon`) obsahuje jen čísla a pevné třídy, texty se vykreslují přes React; souřadnice se validují při načtení i při ukončení jízdy |
 | Nahrávání souborů | Whitelist JPEG/PNG/WebP/HEIC (žádné SVG), max. 10 MB a 20 fotek, sanitizace názvů, náhledy jen přes `blob:` URL |
 | CSV / formula injection v exportu | Buňky začínající `= + - @` jsou prefixovány apostrofem |
 | Dvojité odeslání (multi-klik) | Synchronní zámek v průvodci rezervací i v protokolech |

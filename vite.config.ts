@@ -11,7 +11,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org", // dlaždice mapy OpenStreetMap
   "font-src 'self'",
   "connect-src 'self'",
   "object-src 'none'",
@@ -37,5 +37,5 @@ function bezpecnostniHlavicky(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), bezpecnostniHlavicky()],
-  build: { sourcemap: false },
+  build: { sourcemap: false, chunkSizeWarningLimit: 700 }, // Leaflet zvětší bundle (~160 kB gzip celkem)
 });

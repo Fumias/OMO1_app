@@ -32,6 +32,11 @@ export interface Vozidlo {
   sazba_extra_km: number; // Kč / km nad limit
   vyse_kauce: number; // Kč
   stav_dostupnosti: StavDostupnosti;
+  /** GPS souřadnice parkovacího místa vozu (WGS84) */
+  lat: number;
+  lng: number;
+  /** Ulice parkovacího místa (jen pro zobrazení) */
+  ulice?: string;
   /** Doplňkové atributy pro katalog */
   typ_karoserie?: string;
   palivo?: string;

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Fuel, Gauge, MapPinOff, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Fuel, Gauge, MapPin, MapPinOff, RefreshCw } from 'lucide-react';
 import { proved, useStav } from '../store';
-import { prevzitVuz, ukoncitJizdu } from '../logic/process';
+import { prevzitVuz, simulovanaPoloha, ukoncitJizdu, vZone, type Poloha } from '../logic/process';
 import { CENA_ZA_PROCENTO_PALIVA } from '../constants';
 import { kc } from '../format';
 import type { AppState, Rezervace } from '../types';
 import { FotoVyber } from './FotoVyber';
+import { MapaZony } from './MapaZony';
 import { Button, Pole, Prepinac, SimulacniPanel, inputCls, useToast } from './ui';
 
 export function posledniKm(s: AppState, idVozidla: string) {
@@ -41,7 +42,10 @@ export function ProtokolFormular({
   const [palivo, setPalivo] = useState(typ === 'VSTUPNI' ? 90 : startPalivo);
   const [fotky, setFotky] = useState<string[]>([]);
   const [ai, setAi] = useState<'ok' | 'chyba'>('ok');
-  const [gps, setGps] = useState<'zona' | 'mimo'>('zona');
+  const [poloha, setPoloha] = useState<Poloha>(() => simulovanaPoloha(v, true));
+  const geo = vZone(v.lokalita_zona, poloha);
+  const gps: 'zona' | 'mimo' = geo.vZone ? 'zona' : 'mimo';
+  const setGps = (g: 'zona' | 'mimo') => setPoloha(simulovanaPoloha(v, g === 'zona'));
   const [platba, setPlatba] = useState<'ok' | 'chyba'>('ok');
   const [chyba, setChyba] = useState<{ text: string; druh: 'ai' | 'gps' | 'jine' } | null>(null);
   const [pokusy, setPokusy] = useState(0);
@@ -65,6 +69,7 @@ export function ProtokolFormular({
             fotky,
             simulaceAiOk: ai === 'ok',
             simulaceGpsVZone: gps === 'zona',
+            poloha,
             simulacePlatbaOk: platba === 'ok',
           }),
     );
@@ -134,6 +139,25 @@ export function ProtokolFormular({
         <h3 className="text-sm font-semibold">2. {typ === 'VSTUPNI' ? 'Vstupní' : 'Výstupní'} fotodokumentace</h3>
         <FotoVyber fotky={fotky} onZmena={setFotky} />
       </section>
+
+      {typ === 'VYSTUPNI' && (
+        <section className="space-y-3">
+          <h3 className="flex items-center justify-between gap-2 text-sm font-semibold">
+            3. Poloha vozu a povolená zóna
+            <span className={gps === 'zona' ? 'text-xs font-medium text-teal-700' : 'text-xs font-medium text-rose-700'}>
+              {Math.round(geo.vzdalenost)} m od středu · limit {geo.polomer} m
+            </span>
+          </h3>
+          <div className="relative isolate h-56 overflow-hidden rounded-xl ring-1 ring-zinc-200 sm:h-64">
+            <MapaZony v={v} poloha={poloha} vZone={gps === 'zona'} onPresun={setPoloha} />
+          </div>
+          <p className="flex items-start gap-1.5 text-xs text-zinc-500">
+            <MapPin size={13} className="mt-0.5 shrink-0" />
+            Vůz vraťte do vyznačeného kruhu zóny „{v.lokalita_zona}“. Šedá tečka je původní parkovací místo. V simulaci můžete vůz
+            přeparkovat kliknutím do mapy.
+          </p>
+        </section>
+      )}
 
       <SimulacniPanel>
         <Prepinac

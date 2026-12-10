@@ -33,7 +33,10 @@ export function jePlatnyStav(s: unknown): s is AppState {
       jeText(v.znacka_model, 100) &&
       typeof v.chytre_odemykani === 'boolean' &&
       ['DOSTUPNE', 'REZERVOVANO', 'AKTIVNI_JIZDA', 'NEDOSTUPNE'].includes(v.stav_dostupnosti) &&
-      [v.sazba_hodina, v.limit_km_den, v.sazba_extra_km, v.vyse_kauce].every((n) => jeCislo(n, 0, 1e6)),
+      [v.sazba_hodina, v.limit_km_den, v.sazba_extra_km, v.vyse_kauce].every((n) => jeCislo(n, 0, 1e6)) &&
+      jeCislo(v.lat, -90, 90) &&
+      jeCislo(v.lng, -180, 180) &&
+      (v.ulice === undefined || jeText(v.ulice, 100)),
   );
   const rezervaceOk = st.rezervace.every(
     (r) =>

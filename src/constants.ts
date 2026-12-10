@@ -3,26 +3,26 @@ export const SLA_MINUT = 30;
 export const CENA_ZA_PROCENTO_PALIVA = 25; // Kč za každé chybějící % paliva/baterie
 export const MIN_POCET_FOTEK = 6;
 export const STORAGE_KEY = 'omo1-carsharing-stav-v1';
-export const VERZE_STAVU = 2; // zvýšit při změně seedu → starší uložená data se nahradí
+export const VERZE_STAVU = 3; // zvýšit při změně seedu → starší uložená data se nahradí
 
-/** Povolené zóny pro vrácení vozu (střed zóny – lat, lon) */
-export const ZONY: Record<string, { lat: number; lon: number; mesto: string }> = {
-  'Praha – Karlín': { lat: 50.0925, lon: 14.4508, mesto: 'Praha' },
-  'Praha – Vinohrady': { lat: 50.0755, lon: 14.4489, mesto: 'Praha' },
-  'Praha – Dejvice': { lat: 50.1003, lon: 14.3929, mesto: 'Praha' },
-  'Praha – Smíchov': { lat: 50.0706, lon: 14.4036, mesto: 'Praha' },
-  'Praha – Holešovice': { lat: 50.1027, lon: 14.4397, mesto: 'Praha' },
-  'Praha – Žižkov': { lat: 50.0833, lon: 14.4553, mesto: 'Praha' },
-  'Praha – Pankrác': { lat: 50.0517, lon: 14.4386, mesto: 'Praha' },
-  'Praha – Letňany': { lat: 50.13, lon: 14.515, mesto: 'Praha' },
-  'Brno – Centrum': { lat: 49.1951, lon: 16.6068, mesto: 'Brno' },
-  'Brno – Královo Pole': { lat: 49.2268, lon: 16.5935, mesto: 'Brno' },
-  'Brno – Líšeň': { lat: 49.2108, lon: 16.6886, mesto: 'Brno' },
-  'Hradec Králové – Centrum': { lat: 50.2092, lon: 15.8328, mesto: 'Hradec Králové' },
-  'Hradec Králové – Nový Hradec': { lat: 50.1849, lon: 15.8686, mesto: 'Hradec Králové' },
-  'Hradec Králové – Slezské Předměstí': { lat: 50.2147, lon: 15.862, mesto: 'Hradec Králové' },
-  'Pardubice – Centrum': { lat: 50.0379, lon: 15.7792, mesto: 'Pardubice' },
-  'Pardubice – Polabiny': { lat: 50.053, lon: 15.76, mesto: 'Pardubice' },
+/** Povolené zóny pro vrácení vozu (střed zóny – lat, lon, poloměr geofence v metrech) */
+export const ZONY: Record<string, { lat: number; lon: number; mesto: string; polomer_m: number }> = {
+  'Praha – Karlín': { lat: 50.0925, lon: 14.4508, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Vinohrady': { lat: 50.0755, lon: 14.4489, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Dejvice': { lat: 50.1003, lon: 14.3929, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Smíchov': { lat: 50.0706, lon: 14.4036, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Holešovice': { lat: 50.1027, lon: 14.4397, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Žižkov': { lat: 50.0833, lon: 14.4553, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Pankrác': { lat: 50.0517, lon: 14.4386, mesto: 'Praha', polomer_m: 1200 },
+  'Praha – Letňany': { lat: 50.13, lon: 14.515, mesto: 'Praha', polomer_m: 1200 },
+  'Brno – Centrum': { lat: 49.1951, lon: 16.6068, mesto: 'Brno', polomer_m: 1500 },
+  'Brno – Královo Pole': { lat: 49.2268, lon: 16.5935, mesto: 'Brno', polomer_m: 1500 },
+  'Brno – Líšeň': { lat: 49.2108, lon: 16.6886, mesto: 'Brno', polomer_m: 1500 },
+  'Hradec Králové – Centrum': { lat: 50.2092, lon: 15.8328, mesto: 'Hradec Králové', polomer_m: 1500 },
+  'Hradec Králové – Nový Hradec': { lat: 50.1849, lon: 15.8686, mesto: 'Hradec Králové', polomer_m: 1500 },
+  'Hradec Králové – Slezské Předměstí': { lat: 50.2147, lon: 15.862, mesto: 'Hradec Králové', polomer_m: 1500 },
+  'Pardubice – Centrum': { lat: 50.0379, lon: 15.7792, mesto: 'Pardubice', polomer_m: 1500 },
+  'Pardubice – Polabiny': { lat: 50.053, lon: 15.76, mesto: 'Pardubice', polomer_m: 1500 },
 };
 export const POHLEDY_FOTEK = [
   'Přední pohled',

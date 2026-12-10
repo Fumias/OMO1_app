@@ -138,12 +138,43 @@ function generujPin() {
   return String(a[0] % 1_000_000).padStart(6, '0');
 }
 
-export function gpsVZone(zona: string, vZone: boolean) {
-  const z = ZONY[zona] ?? { lat: 50.08, lon: 14.42 };
-  const j = () => (Math.random() - 0.5) * 0.004;
-  // mimo zónu = posun o ~3–4 km
-  const off = vZone ? 0 : 0.035;
-  return `${(z.lat + j() + off).toFixed(5)}, ${(z.lon + j() + off).toFixed(5)}`;
+export interface Poloha {
+  lat: number;
+  lng: number;
+}
+
+/** Vzdálenost dvou bodů v metrech (haversine) */
+export function vzdalenostM(a: Poloha, b: Poloha) {
+  const R = 6_371_000;
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** Geofence: je poloha uvnitř kruhu povolené zóny? */
+export function vZone(zona: string, p: Poloha) {
+  const z = ZONY[zona];
+  if (!z) return { vZone: false, vzdalenost: Infinity, polomer: 0 };
+  const vzdalenost = vzdalenostM({ lat: z.lat, lng: z.lon }, p);
+  return { vZone: vzdalenost <= z.polomer_m, vzdalenost, polomer: z.polomer_m };
+}
+
+/** Simulovaná poloha vozu z telemetrie: u parkovacího místa, nebo ~3 km mimo zónu */
+export function simulovanaPoloha(v: Vozidlo, vZoneSim: boolean): Poloha {
+  if (vZoneSim) return { lat: v.lat, lng: v.lng };
+  const z = ZONY[v.lokalita_zona];
+  const stred = z ? { lat: z.lat, lng: z.lon } : { lat: v.lat, lng: v.lng };
+  return { lat: stred.lat + 0.022, lng: stred.lng + 0.03 };
+}
+
+export function formatPoloha(p: Poloha) {
+  return `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+}
+
+function jeCisloRozsah(x: unknown, min: number, max: number) {
+  return typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
 }
 
 // ---------------------------------------------------------------- DMN tabulka
@@ -491,7 +522,7 @@ export function prevzitVuz(s: AppState, idRez: string, vstup: VstupProtokolu): V
     typ_protokolu: 'VSTUPNI',
     stav_tachometru_km: vstup.km,
     stav_paliva_procenta: vstup.palivo,
-    gps_lat_lon: gpsVZone(v.lokalita_zona, true),
+    gps_lat_lon: formatPoloha(v),
     gps_v_zone: true,
     fotky_url_seznam: vstup.fotky,
     ai_kontrola_ok: true,
@@ -524,6 +555,8 @@ export function odemknoutIoT(s: AppState, idRez: string) {
 
 export interface VstupUkonceni extends VstupProtokolu {
   simulaceGpsVZone: boolean;
+  /** Poloha vozu z telemetrie; když chybí, odvodí se ze simulačního přepínače */
+  poloha?: Poloha;
   simulacePlatbaOk: boolean;
 }
 
@@ -556,23 +589,28 @@ export function ukoncitJizdu(s: AppState, idRez: string, vstup: VstupUkonceni): 
     'INFO',
   );
 
-  // GPS kontrola
-  const gps = gpsVZone(v.lokalita_zona, vstup.simulaceGpsVZone);
-  if (!vstup.simulaceGpsVZone) {
+  // GPS kontrola (geofence: vzdálenost od středu zóny vs. poloměr)
+  const poloha = vstup.poloha ?? simulovanaPoloha(v, vstup.simulaceGpsVZone);
+  if (!jeCisloRozsah(poloha.lat, -90, 90) || !jeCisloRozsah(poloha.lng, -180, 180))
+    return { ok: false, chyba: 'Neplatná GPS poloha vozu.', druh: 'jine' };
+  const gps = formatPoloha(poloha);
+  const geo = vZone(v.lokalita_zona, poloha);
+  const vzd = Number.isFinite(geo.vzdalenost) ? `${Math.round(geo.vzdalenost)} m od středu, limit ${geo.polomer} m` : 'zóna neznámá';
+  if (!geo.vZone) {
     log(
       s,
       idRez,
       'FR-08 GPS ověření zóny',
-      `Poloha ${gps} je MIMO povolenou zónu „${v.lokalita_zona}“ (gps_v_zone = false). Ukončení jízdy zablokováno – výzva k přeparkování.`,
+      `Poloha ${gps} je MIMO povolenou zónu „${v.lokalita_zona}“ (${vzd}, gps_v_zone = false). Ukončení jízdy zablokováno – výzva k přeparkování.`,
       'CHYBA',
     );
     return {
       ok: false,
-      chyba: `Vůz se nachází mimo povolenou zónu „${v.lokalita_zona}“. Přeparkujte prosím do zóny a zkuste to znovu.`,
+      chyba: `Vůz se nachází mimo povolenou zónu „${v.lokalita_zona}“ (${vzd}). Přeparkujte prosím do zóny a zkuste to znovu.`,
       druh: 'gps',
     };
   }
-  log(s, idRez, 'FR-08 GPS ověření zóny', `Poloha ${gps} je v zóně „${v.lokalita_zona}“ (gps_v_zone = true).`);
+  log(s, idRez, 'FR-08 GPS ověření zóny', `Poloha ${gps} je v zóně „${v.lokalita_zona}“ (${vzd}, gps_v_zone = true).`);
 
   const ai = aiKontrola(s, idRez, vstup.fotky, vstup.simulaceAiOk, 'výstupní');
   if (!ai.ok) return ai;
@@ -594,6 +632,8 @@ export function ukoncitJizdu(s: AppState, idRez: string, vstup: VstupUkonceni): 
   };
   s.protokoly.push(p);
   log(s, idRez, 'FR-08 Výstupní protokol uložen', `${p.id_protokolu} uložen.`);
+  v.lat = poloha.lat; // vůz zůstává tam, kde byl vrácen
+  v.lng = poloha.lng;
 
   // Uzamčení
   if (v.chytre_odemykani) {
